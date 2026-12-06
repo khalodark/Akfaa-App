@@ -18,7 +18,11 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
         extensions.configure<ApplicationExtension> {
             namespace = namespaceFromPath()
-            compileSdk = libs.intVersion("android-compileSdk")
+            compileSdk {
+                version = release(libs.intVersion("android-compileSdk")) {
+                    minorApiLevel = libs.intVersion("android-compileSdkMinor")
+                }
+            }
             defaultConfig {
                 minSdk = libs.intVersion("android-minSdk")
                 targetSdk = libs.intVersion("android-targetSdk")

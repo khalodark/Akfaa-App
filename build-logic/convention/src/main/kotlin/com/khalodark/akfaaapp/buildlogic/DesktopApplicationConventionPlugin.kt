@@ -40,6 +40,7 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
             add("implementation", libs.library("compose-foundation"))
             add("implementation", libs.library("compose-material3"))
             add("implementation", libs.library("compose-ui"))
+            add("implementation", libs.library("compose-components-resources"))
             add("implementation", libs.library("kotlinx-coroutines-swing"))
             add("testImplementation", libs.library("kotlin-test"))
         }

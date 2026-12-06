@@ -2,6 +2,8 @@
 [versions]
 # SDK levels and JVM
 android-compileSdk = "37"
+# Compose 1.13 (AndroidX 1.13 artifacts) requires API 37.1 or later; 37.2 is the installed minor release.
+android-compileSdkMinor = "2"
 android-targetSdk = "37"
 android-minSdk = "26"
 jvm-toolchain = "21"

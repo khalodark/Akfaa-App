@@ -28,7 +28,11 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
 
             (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
                 namespace = namespaceFromPath()
-                compileSdk = libs.intVersion("android-compileSdk")
+                compileSdk {
+                    version = release(libs.intVersion("android-compileSdk")) {
+                        minorApiLevel = libs.intVersion("android-compileSdkMinor")
+                    }
+                }
                 minSdk = libs.intVersion("android-minSdk")
                 compilerOptions.jvmTarget.set(JvmTarget.JVM_11)
                 withHostTest { }
