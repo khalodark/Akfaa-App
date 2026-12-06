@@ -1,0 +1,26 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+
+plugins {
+    alias(libs.plugins.akfaa.kmp.compose)
+}
+
+// Shared Provider app root: Koin graph, theme, language environment. Android shell: ./androidApp. iOS shell: ./iosApp.
+kotlin {
+    targets.withType<KotlinNativeTarget>().configureEach {
+        binaries.framework {
+            baseName = "ProviderApp"
+            isStatic = true
+        }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.client.provider)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
+        }
+        jvmTest.dependencies {
+            implementation(libs.koin.test)
+        }
+    }
+}
