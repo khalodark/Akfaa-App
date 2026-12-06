@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- أسماء التطبيقات (مؤقتة إلى حين اعتماد الهوية) -->
+    <string name="app_name_customer">أكفاء</string>
+    <string name="app_name_provider">أكفاء برو</string>
+    <string name="app_name_admin">أكفاء - الإدارة</string>
+
+    <string name="language_title">اللغة</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+
+    <string name="placeholder_title">قريباً</string>
+    <string name="placeholder_customer_body">احجز فنيي صيانة منزلية موثوقين بالقرب منك.</string>
+    <string name="placeholder_provider_body">استقبل طلبات الصيانة المنزلية وأدِرها.</string>
+    <string name="placeholder_admin_body">أدِر مزوّدي الخدمة والطلبات وإعدادات المنصة.</string>
+</resources>

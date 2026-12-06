@@ -21,6 +21,10 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
 
         extensions.configure<KotlinMultiplatformExtension> {
             jvmToolchain(libs.intVersion("jvm-toolchain"))
+            compilerOptions {
+                // expect/actual objects are used for platform locale overrides and services.
+                freeCompilerArgs.add("-Xexpect-actual-classes")
+            }
 
             (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
                 namespace = namespaceFromPath()
