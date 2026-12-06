@@ -1,5 +1,7 @@
 # Gradle / Kotlin
 .gradle/
+.gradle-home/
+.android-sdk/
 build/
 .kotlin/
 local.properties
