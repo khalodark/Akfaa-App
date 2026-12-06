@@ -59,6 +59,14 @@ object ModuleDependencyRules {
         Rule(":backend:migrations", emptyList(), "migrations are plain SQL"),
     )
 
+    /**
+     * Configurations that build tooling fills with every project of the build, so they are not
+     * architectural dependencies. Kotlin's SwiftPM import adds one when iOS tasks are scheduled.
+     */
+    private val toolingConfigurationPrefixes = listOf("swiftPMDependencies")
+
+    fun isCheckedConfiguration(name: String): Boolean = toolingConfigurationPrefixes.none(name::startsWith)
+
     /** Returns every violation in [graph], a map of module path to the module paths it depends on. */
     fun violations(graph: Map<String, Set<String>>): List<Violation> =
         graph.toSortedMap().flatMap { (module, dependencies) ->

@@ -25,6 +25,7 @@ class ModuleRulesConventionPlugin : Plugin<Project> {
                 .filter { it.buildFile.exists() }
                 .associate { project ->
                     project.path to project.configurations
+                        .filter { ModuleDependencyRules.isCheckedConfiguration(it.name) }
                         .flatMap { configuration -> configuration.dependencies.withType<ProjectDependency>() }
                         .map { it.path }
                         .toSet()

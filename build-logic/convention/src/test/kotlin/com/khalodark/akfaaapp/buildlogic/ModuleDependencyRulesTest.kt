@@ -85,6 +85,13 @@ class ModuleDependencyRulesTest {
         assertTrue(!ModuleDependencyRules.matches(":client:core:*", ":client:corex"))
     }
 
+    @Test
+    fun `tooling configurations that link every project are not architectural dependencies`() {
+        assertTrue(!ModuleDependencyRules.isCheckedConfiguration("swiftPMDependenciesForLockFilesMetadataClasspathDependencies"))
+        assertTrue(ModuleDependencyRules.isCheckedConfiguration("commonMainImplementation"))
+        assertTrue(ModuleDependencyRules.isCheckedConfiguration("implementation"))
+    }
+
     private fun assertViolation(from: String, to: String) {
         val violations = ModuleDependencyRules.violations(validGraph + (from to (validGraph[from].orEmpty() + to)))
 
