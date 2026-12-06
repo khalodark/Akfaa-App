@@ -18,6 +18,7 @@ kotlin {
             api(projects.client.provider)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
+            implementation(libs.androidx.lifecycle.runtime.compose)
         }
         jvmTest.dependencies {
             implementation(libs.koin.test)

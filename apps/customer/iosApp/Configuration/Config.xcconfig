@@ -1,0 +1,8 @@
+// Shared build settings for the Customer iOS app. Signing (DEVELOPMENT_TEAM) is set locally or in CI.
+PRODUCT_NAME = Customer
+PRODUCT_BUNDLE_IDENTIFIER = com.khalodark.akfaaapp.customer
+APP_DISPLAY_NAME = Akfaa
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+KOTLIN_FRAMEWORK_NAME = CustomerApp
+GRADLE_APP_MODULE = :apps:customer
