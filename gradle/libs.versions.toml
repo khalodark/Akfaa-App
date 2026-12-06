@@ -103,3 +103,4 @@ akfaa-desktop-application = { id = "akfaa.desktop.application" }
 akfaa-ktor-service = { id = "akfaa.ktor.service" }
 akfaa-jvm-library = { id = "akfaa.jvm.library" }
 akfaa-jvm-compose = { id = "akfaa.jvm.compose" }
+akfaa-module-rules = { id = "akfaa.module.rules" }

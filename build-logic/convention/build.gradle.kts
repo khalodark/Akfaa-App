@@ -21,6 +21,7 @@ dependencies {
     compileOnly(libs.compose.compiler.gradlePlugin)
 
     testImplementation(libs.kotlin.test)
+    testImplementation(gradleTestKit())
 }
 
 tasks.test {
@@ -56,6 +57,10 @@ gradlePlugin {
         register("jvmCompose") {
             id = libs.plugins.akfaa.jvm.compose.get().pluginId
             implementationClass = "com.khalodark.akfaaapp.buildlogic.JvmComposeLibraryConventionPlugin"
+        }
+        register("moduleRules") {
+            id = libs.plugins.akfaa.module.rules.get().pluginId
+            implementationClass = "com.khalodark.akfaaapp.buildlogic.ModuleRulesConventionPlugin"
         }
     }
 }

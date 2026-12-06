@@ -7,10 +7,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.compose.compiler) apply false
-    base
+    alias(libs.plugins.akfaa.module.rules)
 }
 
-// The convention plugins have their own tests.
+// The convention plugins and the module rule check have their own tests.
 tasks.named("check") {
     dependsOn(gradle.includedBuild("build-logic").task(":convention:check"))
 }
