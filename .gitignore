@@ -1,11 +1,29 @@
-*.iml
-.kotlin
+# Gradle / Kotlin
+.gradle/
 build/
+.kotlin/
+local.properties
+*.hprof
+
+# IDE (shared .idea files are managed by the owner)
+*.iml
+captures/
 .DS_Store
-captures
-**/module.xcodeproj/*
-!**/module.xcodeproj/project.pbxproj
-!**/module.xcodeproj/xcshareddata/
-!**/module.xcodeproj/project.xcworkspace/
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcuserstate
 **/xcshareddata/WorkspaceSettings.xcsettings
-xcuserdata
+**/iosApp/Configuration/*.local.xcconfig
+
+# Secrets and local configuration (never commit)
+.env
+.env.*
+!*.example
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
