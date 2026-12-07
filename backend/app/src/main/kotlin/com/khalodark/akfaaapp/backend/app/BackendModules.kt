@@ -4,7 +4,10 @@ import com.khalodark.akfaaapp.backend.app.config.AppConfig
 import com.khalodark.akfaaapp.backend.application.health.ReadinessProbe
 import com.khalodark.akfaaapp.backend.application.time.Clock
 import com.khalodark.akfaaapp.backend.infrastructure.health.DatabaseReadinessProbe
+import com.khalodark.akfaaapp.backend.application.settings.PlatformSettingsRepository
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DataSources
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.Databases
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedPlatformSettingsRepository
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DatabaseSettings
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.Migrations
 import com.zaxxer.hikari.HikariDataSource
@@ -33,5 +36,7 @@ private fun persistenceModule(config: AppConfig) = module {
         onClose { it?.close() }
     }
     single { Migrations(get()) }
+    single { Databases.connect(get()) }
+    single<PlatformSettingsRepository> { ExposedPlatformSettingsRepository(get()) }
     single<ReadinessProbe> { DatabaseReadinessProbe(get(), get()) }
 }

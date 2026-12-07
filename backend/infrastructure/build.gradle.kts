@@ -17,7 +17,7 @@ dependencies {
     runtimeOnly(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)
     implementation(libs.exposed.core)
-    implementation(libs.exposed.jdbc)
+    api(libs.exposed.jdbc)
     implementation(libs.exposed.java.time)
     implementation(libs.exposed.json)
 
