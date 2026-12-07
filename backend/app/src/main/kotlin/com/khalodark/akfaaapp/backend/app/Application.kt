@@ -1,5 +1,6 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.http.installRequestIds
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
 import io.ktor.server.application.Application
 import io.ktor.server.config.ApplicationConfig
@@ -13,6 +14,7 @@ fun main() {
 }
 
 fun Application.module() {
+    installRequestIds()
     routing {
         healthRoutes()
     }
