@@ -15,6 +15,8 @@ dependencies {
     implementation(libs.ktor.server.status.pages)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
+    implementation(libs.ktor.server.double.receive)
 
     testImplementation(libs.ktor.server.test.host)
+    testImplementation(testFixtures(projects.backend.application))
 }

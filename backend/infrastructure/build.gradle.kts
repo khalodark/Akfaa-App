@@ -24,6 +24,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlinx.coroutines.test)
 
+    testImplementation(testFixtures(projects.backend.application))
+
     testFixturesImplementation(libs.hikaricp)
     testFixturesRuntimeOnly(libs.postgresql)
 }
