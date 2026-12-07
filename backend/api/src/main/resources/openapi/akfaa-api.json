@@ -1,0 +1,123 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Akfaa API",
+    "version": "0.1.0",
+    "description": "Backend API of the Akfaa home maintenance platform. docs/API.md is the human-readable design; this document lists only what the backend actually serves, and a test (OpenApiSpecTest) keeps the two in sync. Business endpoints live under /api/v1 (added from Phase 3). Errors use RFC 9457 application/problem+json with a stable code; every response carries X-Request-Id."
+  },
+  "servers": [
+    { "url": "/", "description": "The backend itself. The public domain is open item O-8." }
+  ],
+  "tags": [
+    { "name": "system", "description": "Probes for the hosting platform. Not versioned and not public." }
+  ],
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": ["system"],
+        "operationId": "getLiveness",
+        "summary": "Liveness: the process serves HTTP. Checks no dependencies.",
+        "responses": {
+          "200": {
+            "description": "Alive.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "text/plain": { "schema": { "type": "string", "const": "OK" } } }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": ["system"],
+        "operationId": "getReadiness",
+        "summary": "Readiness: the database answers and its schema is at least the version this build ships.",
+        "responses": {
+          "200": {
+            "description": "Ready to take traffic.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReadinessReport" } } }
+          },
+          "503": {
+            "description": "Not ready: the database is unreachable or migrations are pending.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReadinessReport" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "RequestId": {
+        "description": "The request's correlation ID: the client's X-Request-Id when it is 1-64 characters of [A-Za-z0-9._-], otherwise a generated UUID.",
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" }
+      },
+      "IdempotentReplayed": {
+        "description": "Present and true when the response is a replay of the first request with the same Idempotency-Key.",
+        "schema": { "type": "string", "const": "true" }
+      }
+    },
+    "parameters": {
+      "RequestId": {
+        "name": "X-Request-Id",
+        "in": "header",
+        "required": false,
+        "description": "Optional client correlation ID, echoed back.",
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "A UUID that makes a retried POST, PUT, PATCH or DELETE safe. The first response is stored for 7 days and replayed for repeats with the same request; the same key with a different request gets 422 request.idempotency_key_reused, and a repeat while the first request runs gets 409 request.idempotency_in_progress.",
+        "schema": { "type": "string", "format": "uuid" }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details. Clients show localized text based on code, never on detail.",
+        "properties": {
+          "type": { "type": "string", "description": "URI reference identifying the problem type: /problems/{code}." },
+          "title": { "type": "string", "description": "Short English summary of the problem type." },
+          "status": { "type": "integer", "description": "The HTTP status code." },
+          "code": {
+            "type": "string",
+            "description": "Stable, machine-readable error code.",
+            "enum": [
+              "request.malformed",
+              "request.not_found",
+              "request.method_not_allowed",
+              "request.unsupported_media_type",
+              "request.idempotency_key_invalid",
+              "request.idempotency_key_reused",
+              "request.idempotency_in_progress",
+              "service.unavailable",
+              "internal.unexpected"
+            ]
+          },
+          "detail": { "type": "string", "description": "Explanation for developers. Never shown to users." },
+          "requestId": { "type": "string", "description": "The request's X-Request-Id, for support." }
+        },
+        "required": ["type", "title", "status", "code"]
+      },
+      "ReadinessReport": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["UP", "DOWN"] },
+          "version": { "type": "string", "description": "The backend build version." },
+          "database": { "type": "string", "enum": ["UP", "DOWN"] },
+          "schemaVersion": { "type": "string", "description": "The last applied migration, absent when unknown." },
+          "expectedSchemaVersion": { "type": "string", "description": "The newest migration this build ships." }
+        },
+        "required": ["status", "version", "database"]
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "An error, as RFC 9457 problem details.",
+        "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+      }
+    }
+  }
+}
