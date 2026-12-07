@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App names (placeholders until branding is approved) -->
+    <string name="app_name_customer">Akfaa</string>
+    <string name="app_name_provider">Akfaa Pro</string>
+    <string name="app_name_admin">Akfaa Admin</string>
+
+    <!-- Language switch: each language is named in its own language -->
+    <string name="language_title">Language</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+
+    <!-- Phase 1 placeholder screen -->
+    <string name="placeholder_title">Coming soon</string>
+    <string name="placeholder_customer_body">Book trusted home maintenance technicians near you.</string>
+    <string name="placeholder_provider_body">Receive and manage home maintenance jobs.</string>
+    <string name="placeholder_admin_body">Manage providers, jobs and platform settings.</string>
+</resources>

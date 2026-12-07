@@ -1,0 +1,29 @@
+# Local development database: PostgreSQL 18 with PostGIS 3.6, matching Cloud SQL (ADR-006, ADR-011).
+# Start:  docker compose -f docker/docker-compose.yml up -d
+# Stop:   docker compose -f docker/docker-compose.yml down
+#
+# The default credentials are for local development only. Override them in docker/.env (git-ignored),
+# using docker/.env.example as the template.
+name: akfaaapp
+
+services:
+  postgres:
+    image: postgis/postgis:18-3.6
+    container_name: akfaaapp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-akfaa}
+      POSTGRES_USER: ${POSTGRES_USER:-akfaa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-akfaa_dev_only}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

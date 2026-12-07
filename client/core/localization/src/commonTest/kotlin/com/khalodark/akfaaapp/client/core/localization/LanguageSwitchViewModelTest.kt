@@ -1,0 +1,46 @@
+package com.khalodark.akfaaapp.client.core.localization
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LanguageSwitchViewModelTest {
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `state lists every language and the current selection`() {
+        val viewModel = LanguageSwitchViewModel(LanguageController(initial = AppLanguage.English))
+
+        assertEquals(
+            LanguageSwitchUiState(languages = AppLanguage.entries, selected = AppLanguage.English),
+            viewModel.uiState.value,
+        )
+    }
+
+    @Test
+    fun `choosing a language selects it in the controller and the state`() {
+        val controller = LanguageController()
+        val viewModel = LanguageSwitchViewModel(controller)
+
+        viewModel.onEvent(LanguageSwitchEvent.LanguageChosen(AppLanguage.Arabic))
+
+        assertEquals(AppLanguage.Arabic, controller.selectedLanguage.value)
+        assertEquals(AppLanguage.Arabic, viewModel.uiState.value.selected)
+    }
+}

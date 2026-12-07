@@ -1,29 +1,49 @@
-This is a Kotlin Multiplatform project targeting Android, Desktop (JVM), iOS, Web, Server, built with the [Kotlin Toolchain](https://kotlin-toolchain.org/dev/).
+# AkfaaApp
 
-- [/app/androidApp](./app/androidApp) contains the Android application.
-- [/app/desktopApp](./app/desktopApp) contains the desktop (JVM) application.
-- [/app/iosApp](./app/iosApp) contains the iOS application.
-- [/app/shared](./app/shared) holds the code shared across your applications — Compose UI, business logic, and platform-specific implementations. [src](./app/shared/src) is for common code; the sibling `src@<platform>` folders (for example `src@android`) hold code compiled only for the platform named in the folder.
-- [/app/webApp](./app/webApp) contains the web application, compiled to WebAssembly with Kotlin/Wasm.
-- [/core](./core) holds the code shared across the project, including the greeting helper the apps and the server both use.
-- [/server](./server) contains the Ktor server application.
+A home maintenance booking platform for Jordan: customers book technicians who visit their homes.
+Built with Kotlin Multiplatform, Compose Multiplatform, Ktor and PostgreSQL + PostGIS.
 
-The `kotlin` (macOS/Linux) and `kotlin.bat` (Windows) scripts in the project root are self-bootstrapping wrappers for the Kotlin Toolchain: they download the pinned toolchain version on first use, so no separate installation is required. Build the whole project with `./kotlin build`.
+| App | Platforms | Module |
+|---|---|---|
+| Customer | Android, iOS | `apps/customer` (Android shell `apps/customer/androidApp`, Xcode project `apps/customer/iosApp`) |
+| Provider | Android, iOS | `apps/provider` (Android shell `apps/provider/androidApp`, Xcode project `apps/provider/iosApp`) |
+| Management | Windows, macOS, Linux | `apps/admin-desktop` |
+| Backend | JVM (Ktor) | `backend/app` |
 
-### Running
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also run each module from the command line:
+## Prerequisites
 
-- Android app: `./kotlin run -m androidApp`
-- Desktop app: `./kotlin run -m desktopApp`
-- iOS app: `./kotlin run -m iosApp`
-- Web app: `./kotlin run -m webApp`
-- Server: `./kotlin run -m server`
+- JDK 21 (the Gradle daemon is pinned to Java 21 in `gradle/gradle-daemon-jvm.properties`)
+- Android SDK with platform `android-37.2` (Android Studio installs it); point `local.properties` at it with `sdk.dir=…`
+- Xcode (macOS only, for iOS), selected with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
+- Docker, for the local database
 
-### Testing
+## Build and test
 
-Run the project's tests with `./kotlin test`, or `./kotlin test -m <module>` for a single module.
+```
+./gradlew check                                   # all tests available on this OS + module dependency rules
+./gradlew checkModuleDependencies                 # only the module dependency rules
+./gradlew iosSimulatorArm64Test                   # iOS simulator tests (macOS only)
+```
 
----
+## Run
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html), [Kotlin Toolchain](https://kotlin-toolchain.org/dev/), [Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/), [Kotlin/Wasm](https://kotl.in/wasm/), [Ktor](https://ktor.io/).
+```
+docker compose -f docker/docker-compose.yml up -d       # Postgres 18 + PostGIS 3.6 on localhost:5432
+./gradlew :backend:app:run                               # backend on :8080, GET /health/live
+./gradlew :apps:customer:androidApp:installDebug         # Customer app on a device or emulator
+./gradlew :apps:provider:androidApp:installDebug         # Provider app
+./gradlew :apps:admin-desktop:run                        # Management desktop app
+open apps/customer/iosApp/iosApp.xcodeproj               # Customer iOS app (run from Xcode)
+open apps/provider/iosApp/iosApp.xcodeproj               # Provider iOS app
+```
+
+## Package
+
+```
+./gradlew :apps:customer:androidApp:assembleDebug :apps:provider:androidApp:assembleDebug
+./gradlew :apps:admin-desktop:packageDmg                 # macOS (packageMsi on Windows, packageDeb on Linux)
+```
+
+## Contributing
+

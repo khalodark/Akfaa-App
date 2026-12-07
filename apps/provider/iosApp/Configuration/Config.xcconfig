@@ -1,0 +1,8 @@
+// Shared build settings for the Provider iOS app. Signing (DEVELOPMENT_TEAM) is set locally or in CI.
+PRODUCT_NAME = Provider
+PRODUCT_BUNDLE_IDENTIFIER = com.khalodark.akfaaapp.provider
+APP_DISPLAY_NAME = Akfaa Pro
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+KOTLIN_FRAMEWORK_NAME = ProviderApp
+GRADLE_APP_MODULE = :apps:provider
