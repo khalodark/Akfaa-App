@@ -9,4 +9,6 @@
     <logger name="io.netty" level="WARN"/>
     <logger name="com.zaxxer.hikari" level="WARN"/>
     <logger name="org.flywaydb" level="INFO"/>
+    <!-- Connection banner, otherwise repeated by every readiness probe. -->
+    <logger name="org.flywaydb.core.FlywayExecutor" level="WARN"/>
 </configuration>
