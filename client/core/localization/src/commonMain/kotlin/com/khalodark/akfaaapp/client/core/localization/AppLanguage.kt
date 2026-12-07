@@ -12,18 +12,22 @@ enum class AppLanguage(val localeTag: String, val layoutDirection: LayoutDirecti
     ;
 
     companion object {
+        /** Used when nothing is selected and the phone's language is not supported (approved 2026-12-07). */
+        val Fallback = English
+
         /** Finds the supported language of a BCP 47 or Java-style locale tag (`ar-JO`, `en_GB`). */
         fun fromLocaleTag(tag: String): AppLanguage? {
             val language = languageOf(tag)
             return entries.firstOrNull { it.localeTag == language }
         }
+
+        /**
+         * The language the app shows: the user's selection, otherwise the phone's language when it is
+         * supported, otherwise English. A Hebrew phone therefore gets English, laid out left to right.
+         */
+        fun effective(selected: AppLanguage?, systemLocaleTag: String): AppLanguage =
+            selected ?: fromLocaleTag(systemLocaleTag) ?: Fallback
     }
 }
-
-private val rightToLeftLanguages = setOf("ar", "he", "iw", "fa", "ur")
-
-/** Layout direction for any locale tag, including the system locale when no language is selected. */
-fun layoutDirectionForLocale(tag: String): LayoutDirection =
-    if (languageOf(tag) in rightToLeftLanguages) LayoutDirection.Rtl else LayoutDirection.Ltr
 
 private fun languageOf(tag: String): String = tag.substringBefore('-').substringBefore('_').lowercase()

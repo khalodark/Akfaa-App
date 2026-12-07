@@ -9,6 +9,8 @@ name: akfaaapp
 services:
   postgres:
     image: postgis/postgis:18-3.6
+    # The official PostGIS images are published for amd64 only; Apple Silicon runs them under emulation.
+    platform: linux/amd64
     container_name: akfaaapp-postgres
     restart: unless-stopped
     environment:

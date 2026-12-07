@@ -11,8 +11,10 @@ package com.khalodark.akfaaapp.buildlogic
  */
 object ModuleDependencyRules {
 
+    /** Which modules [module] (a path or `:prefix:*`) may depend on, and why. */
     data class Rule(val module: String, val allowed: List<String>, val reason: String)
 
+    /** A forbidden dependency from [from] to [to] (null when [from] has no rule at all). */
     data class Violation(val from: String, val to: String?, val message: String)
 
     private const val SHARED = ":shared:*"
@@ -53,8 +55,8 @@ object ModuleDependencyRules {
         Rule(":backend:application", listOf(":shared:domain"), "use cases depend on the domain and their own ports"),
         Rule(
             ":backend:infrastructure",
-            listOf(":backend:application", ":shared:domain"),
-            "adapters implement application ports",
+            listOf(":backend:application", ":shared:domain", ":backend:migrations"),
+            "adapters implement application ports; Flyway loads the migrations from the classpath",
         ),
         Rule(":backend:migrations", emptyList(), "migrations are plain SQL"),
     )
@@ -65,6 +67,7 @@ object ModuleDependencyRules {
      */
     private val toolingConfigurationPrefixes = listOf("swiftPMDependencies")
 
+    /** False for tooling-only configurations, whose dependencies are not part of the module graph. */
     fun isCheckedConfiguration(name: String): Boolean = toolingConfigurationPrefixes.none(name::startsWith)
 
     /** Returns every violation in [graph], a map of module path to the module paths it depends on. */
@@ -86,6 +89,7 @@ object ModuleDependencyRules {
     private fun ruleFor(module: String): Rule? = rules.firstOrNull { it.module == module }
         ?: rules.firstOrNull { matches(it.module, module) }
 
+    /** True when [path] is [pattern], or is under it for a `:prefix:*` pattern. */
     internal fun matches(pattern: String, path: String): Boolean =
         if (pattern.endsWith(":*")) {
             val prefix = pattern.removeSuffix("*")

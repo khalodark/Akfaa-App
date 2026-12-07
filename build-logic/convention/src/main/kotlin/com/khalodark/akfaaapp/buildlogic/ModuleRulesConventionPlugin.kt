@@ -41,10 +41,12 @@ class ModuleRulesConventionPlugin : Plugin<Project> {
     }
 }
 
+/** `checkModuleDependencies`: fails the build when the module graph breaks [ModuleDependencyRules]. */
 abstract class CheckModuleDependenciesTask : DefaultTask() {
     @get:Input
     abstract val dependencyGraph: MapProperty<String, Set<String>>
 
+    /** Checks the graph and lists every violation in the failure message. */
     @TaskAction
     fun verify() {
         val violations = ModuleDependencyRules.violations(dependencyGraph.get())

@@ -2,4 +2,5 @@ plugins {
     alias(libs.plugins.akfaa.jvm.library)
 }
 
-// Flyway SQL migrations (V001__init.sql, ...) live in src/main/resources/db/migration from Phase 2.
+// Flyway SQL migrations in src/main/resources/db/migration (docs/DATABASE.md). Forward-only:
+// never edit a migration that has been applied anywhere; add a new one instead.

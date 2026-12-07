@@ -12,6 +12,7 @@ val adminAppModules: List<Module> = listOf(
     adminModule,
 )
 
+/** Starts Koin with the admin desktop's modules. Called once, before the first window opens. */
 fun startAdminKoin(): KoinApplication = startKoin {
     modules(adminAppModules)
 }

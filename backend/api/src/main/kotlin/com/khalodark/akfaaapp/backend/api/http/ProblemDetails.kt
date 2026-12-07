@@ -1,0 +1,108 @@
+package com.khalodark.akfaaapp.backend.api.http
+
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.install
+import io.ktor.server.application.log
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.CannotTransformContentToTypeException
+import io.ktor.server.plugins.ContentTransformationException
+import io.ktor.server.plugins.UnsupportedMediaTypeException
+import io.ktor.server.plugins.callid.callId
+import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.response.respondText
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** `application/problem+json` (RFC 9457). */
+val ProblemJson: ContentType = ContentType("application", "problem+json")
+
+/**
+ * Stable error codes (API.md §1). Clients show localized text based on [code], never on `detail`,
+ * so a code is never renamed or reused for a different meaning.
+ */
+enum class ProblemCode(val code: String, val status: HttpStatusCode, val title: String) {
+    MALFORMED_REQUEST("request.malformed", HttpStatusCode.BadRequest, "Malformed request"),
+    NOT_FOUND("request.not_found", HttpStatusCode.NotFound, "Not found"),
+    METHOD_NOT_ALLOWED("request.method_not_allowed", HttpStatusCode.MethodNotAllowed, "Method not allowed"),
+    UNSUPPORTED_MEDIA_TYPE(
+        "request.unsupported_media_type",
+        HttpStatusCode.UnsupportedMediaType,
+        "Unsupported media type",
+    ),
+    IDEMPOTENCY_KEY_INVALID(
+        "request.idempotency_key_invalid",
+        HttpStatusCode.BadRequest,
+        "Invalid Idempotency-Key header",
+    ),
+    IDEMPOTENCY_KEY_REUSED(
+        "request.idempotency_key_reused",
+        HttpStatusCode.UnprocessableEntity,
+        "Idempotency key reused with a different request",
+    ),
+    IDEMPOTENCY_IN_PROGRESS(
+        "request.idempotency_in_progress",
+        HttpStatusCode.Conflict,
+        "A request with this idempotency key is still in progress",
+    ),
+    SERVICE_UNAVAILABLE("service.unavailable", HttpStatusCode.ServiceUnavailable, "Service unavailable"),
+    INTERNAL("internal.unexpected", HttpStatusCode.InternalServerError, "Unexpected error"),
+}
+
+/** The problem body. `type` is a relative URI until the API domain is chosen (open item O-8). */
+@Serializable
+data class Problem(
+    val type: String,
+    val title: String,
+    val status: Int,
+    val code: String,
+    val detail: String? = null,
+    val requestId: String? = null,
+)
+
+/** Thrown by routes and plugins to answer with a problem. [detail] must not contain personal data. */
+class ProblemException(val problemCode: ProblemCode, val detail: String? = null) :
+    RuntimeException(problemCode.code)
+
+private val problemJson = Json { explicitNulls = false }
+
+/** Responds with an RFC 9457 problem+json body for [code], carrying the request ID. */
+suspend fun ApplicationCall.respondProblem(code: ProblemCode, detail: String? = null) {
+    val problem = Problem(
+        type = "/problems/${code.code}",
+        title = code.title,
+        status = code.status.value,
+        code = code.code,
+        detail = detail,
+        requestId = callId,
+    )
+    respondText(problemJson.encodeToString(Problem.serializer(), problem), ProblemJson, code.status)
+}
+
+/**
+ * Turns every error into a problem. Unexpected exceptions are logged, passed to [onUnexpectedError]
+ * (error tracking) and answered with a generic 500 that reveals nothing about the cause.
+ */
+fun Application.installProblemDetails(
+    onUnexpectedError: (cause: Throwable, requestId: String?) -> Unit = { _, _ -> },
+) {
+    install(StatusPages) {
+        exception<ProblemException> { call, cause -> call.respondProblem(cause.problemCode, cause.detail) }
+        exception<UnsupportedMediaTypeException> { call, _ -> call.respondProblem(ProblemCode.UNSUPPORTED_MEDIA_TYPE) }
+        // No converter for the request's Content-Type (Ktor's own default answer is 415 too).
+        exception<CannotTransformContentToTypeException> { call, _ ->
+            call.respondProblem(ProblemCode.UNSUPPORTED_MEDIA_TYPE)
+        }
+        exception<ContentTransformationException> { call, _ -> call.respondProblem(ProblemCode.MALFORMED_REQUEST) }
+        exception<BadRequestException> { call, _ -> call.respondProblem(ProblemCode.MALFORMED_REQUEST) }
+        exception<Throwable> { call, cause ->
+            call.application.log.error("Unhandled error", cause)
+            onUnexpectedError(cause, call.callId)
+            call.respondProblem(ProblemCode.INTERNAL)
+        }
+        status(HttpStatusCode.NotFound) { call, _ -> call.respondProblem(ProblemCode.NOT_FOUND) }
+        status(HttpStatusCode.MethodNotAllowed) { call, _ -> call.respondProblem(ProblemCode.METHOD_NOT_ALLOWED) }
+    }
+}

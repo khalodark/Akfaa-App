@@ -7,8 +7,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 
 /**
  * Applies the selected language (or the system language when `null`) to string resources and sets the
- * matching layout direction. Content is recreated when the language changes so that every string
- * re-resolves; state that must survive a switch belongs in ViewModels.
+ * layout direction of the [effective][AppLanguage.effective] language. An unsupported system language
+ * resolves to the default (English) strings, so it is laid out left to right too. Content is recreated
+ * when the language changes so that every string re-resolves; state that must survive a switch belongs
+ * in ViewModels.
  */
 @Composable
 fun LocalizedAppEnvironment(language: AppLanguage?, content: @Composable () -> Unit) {
@@ -16,7 +18,7 @@ fun LocalizedAppEnvironment(language: AppLanguage?, content: @Composable () -> U
         val localeTag = LocalAppLocale.current
         key(localeTag) {
             CompositionLocalProvider(
-                LocalLayoutDirection provides (language?.layoutDirection ?: layoutDirectionForLocale(localeTag)),
+                LocalLayoutDirection provides AppLanguage.effective(language, localeTag).layoutDirection,
                 content = content,
             )
         }

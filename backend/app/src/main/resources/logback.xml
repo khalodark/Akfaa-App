@@ -1,11 +1,14 @@
 <configuration>
+    <!-- One JSON object per line, with personal and secret data redacted (SECURITY.md). -->
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder>
-            <pattern>%d{YYYY-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
-        </encoder>
+        <encoder class="com.khalodark.akfaaapp.backend.infrastructure.logging.RedactingJsonEncoder"/>
     </appender>
     <root level="INFO">
         <appender-ref ref="STDOUT"/>
     </root>
     <logger name="io.netty" level="WARN"/>
+    <logger name="com.zaxxer.hikari" level="WARN"/>
+    <logger name="org.flywaydb" level="INFO"/>
+    <!-- Connection banner, otherwise repeated by every readiness probe. -->
+    <logger name="org.flywaydb.core.FlywayExecutor" level="WARN"/>
 </configuration>

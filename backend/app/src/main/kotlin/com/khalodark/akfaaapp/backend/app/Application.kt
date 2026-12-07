@@ -1,19 +1,67 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.health.healthRoutes
+import com.khalodark.akfaaapp.backend.api.http.installCallLogging
+import com.khalodark.akfaaapp.backend.api.http.installJson
+import com.khalodark.akfaaapp.backend.api.http.installProblemDetails
+import com.khalodark.akfaaapp.backend.api.http.installRequestIds
+import com.khalodark.akfaaapp.backend.app.config.AppConfig
+import com.khalodark.akfaaapp.backend.application.errors.ErrorReporter
+import com.khalodark.akfaaapp.backend.application.scheduling.Scheduler
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.DataSources
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.DatabaseSettings
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.Migrations
 import io.ktor.server.application.Application
+import io.ktor.server.application.install
+import io.ktor.server.config.ApplicationConfig
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.routing.routing
+import org.koin.core.module.Module
+import org.koin.ktor.ext.get
+import org.koin.ktor.plugin.KoinIsolated
+import kotlin.time.Duration.Companion.seconds
 
-private const val DEFAULT_PORT = 8080
-
-fun main() {
-    val port = System.getenv("PORT")?.toIntOrNull() ?: DEFAULT_PORT
-    embeddedServer(Netty, port = port, module = Application::module).start(wait = true)
+/**
+ * `run` starts the server. `run --args=migrate` applies the database migrations and exits; deployments
+ * run it as a one-off step before the new version takes traffic (docs/CI_CD.md).
+ */
+fun main(args: Array<String>) {
+    val config = AppConfig.from(ApplicationConfig("application.conf"))
+    if (args.firstOrNull() == "migrate") {
+        migrate(config)
+        return
+    }
+    embeddedServer(Netty, port = config.http.port) { module(config) }.start(wait = true)
 }
 
-fun Application.module() {
+/** [extraModules] lets tests add or override definitions, for example scheduled jobs. */
+fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList()) {
+    install(KoinIsolated) { modules(backendModules(config) + extraModules) }
+    installRequestIds()
+    installCallLogging()
+    val errorReporter = get<ErrorReporter>()
+    installProblemDetails(onUnexpectedError = errorReporter::report)
+    installJson()
+
+    if (config.database.migrateOnStart) {
+        get<Migrations>().migrate()
+    }
+
+    if (config.scheduler.enabled) {
+        // Runs in the application's scope, so it stops when the server stops.
+        get<Scheduler>().start(this, config.scheduler.intervalSeconds.seconds)
+    }
+
     routing {
-        healthRoutes()
+        healthRoutes(readinessProbe = get(), appVersion = config.version)
+    }
+}
+
+private fun migrate(config: AppConfig) {
+    val settings = with(config.database) { DatabaseSettings(url, user, password, maxPoolSize) }
+    DataSources.create(settings).use { dataSource ->
+        val applied = Migrations(dataSource).migrate()
+        println("Applied $applied migration(s).")
     }
 }
