@@ -12,7 +12,7 @@ dependencies {
     api(libs.logback.classic)
     implementation(libs.kotlinx.serialization.json)
 
-    implementation(libs.hikaricp)
+    api(libs.hikaricp)
     implementation(libs.flyway.core)
     runtimeOnly(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)
@@ -20,6 +20,9 @@ dependencies {
     implementation(libs.exposed.jdbc)
     implementation(libs.exposed.java.time)
     implementation(libs.exposed.json)
+
+    implementation(libs.kotlinx.coroutines.core)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     testFixturesImplementation(libs.hikaricp)
     testFixturesRuntimeOnly(libs.postgresql)

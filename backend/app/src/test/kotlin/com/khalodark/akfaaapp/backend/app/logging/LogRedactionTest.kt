@@ -54,7 +54,7 @@ class LogRedactionTest {
         try {
             testApplication {
                 application {
-                    module()
+                    module(com.khalodark.akfaaapp.backend.app.testAppConfig())
                     routing {
                         post("/test/otp") {
                             val body = call.receiveText()

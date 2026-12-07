@@ -1,27 +1,56 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.health.healthRoutes
 import com.khalodark.akfaaapp.backend.api.http.installCallLogging
 import com.khalodark.akfaaapp.backend.api.http.installJson
 import com.khalodark.akfaaapp.backend.api.http.installProblemDetails
 import com.khalodark.akfaaapp.backend.api.http.installRequestIds
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.DataSources
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.DatabaseSettings
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.Migrations
 import io.ktor.server.application.Application
+import io.ktor.server.application.install
 import io.ktor.server.config.ApplicationConfig
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.routing.routing
+import org.koin.ktor.ext.get
+import org.koin.ktor.plugin.KoinIsolated
 
-fun main() {
+/**
+ * `run` starts the server. `run --args=migrate` applies the database migrations and exits; deployments
+ * run it as a one-off step before the new version takes traffic (docs/CI_CD.md).
+ */
+fun main(args: Array<String>) {
     val config = AppConfig.from(ApplicationConfig("application.conf"))
-    embeddedServer(Netty, port = config.http.port, module = Application::module).start(wait = true)
+    if (args.firstOrNull() == "migrate") {
+        migrate(config)
+        return
+    }
+    embeddedServer(Netty, port = config.http.port) { module(config) }.start(wait = true)
 }
 
-fun Application.module() {
+fun Application.module(config: AppConfig) {
+    install(KoinIsolated) { modules(backendModules(config)) }
     installRequestIds()
     installCallLogging()
     installProblemDetails()
     installJson()
+
+    if (config.database.migrateOnStart) {
+        get<Migrations>().migrate()
+    }
+
     routing {
-        healthRoutes()
+        healthRoutes(readinessProbe = get(), appVersion = config.version)
+    }
+}
+
+private fun migrate(config: AppConfig) {
+    val settings = with(config.database) { DatabaseSettings(url, user, password, maxPoolSize) }
+    DataSources.create(settings).use { dataSource ->
+        val applied = Migrations(dataSource).migrate()
+        println("Applied $applied migration(s).")
     }
 }
