@@ -4,8 +4,8 @@ package com.khalodark.akfaaapp.backend.application.settings
  * Admin-controlled platform rules (DATABASE.md `platform_settings`, REQUIREMENTS.md §6–7).
  * Money is in fils, rates in basis points.
  *
- * @property visitFeeFils the platform-wide visit fee. Null until an admin sets it: there is no
- *   approved default amount, and booking must refuse to start without one.
+ * @property visitFeeFils the platform-wide visit fee (default 5 JOD = 5000 fils, V003). Null only if
+ *   the setting was removed; booking must refuse to start without one.
  */
 data class PlatformSettings(
     val visitFeeFils: Long?,

@@ -22,10 +22,10 @@ class ExposedPlatformSettingsRepositoryTest {
     }
 
     @Test
-    fun `migrations seed the documented defaults and leave the visit fee for an admin to set`() = runTest {
+    fun `migrations seed the approved defaults, including the 5 JOD visit fee`() = runTest {
         assertEquals(
             PlatformSettings(
-                visitFeeFils = null,
+                visitFeeFils = 5_000,
                 commissionBp = 2000,
                 cancelCutoffMinutes = 120,
                 lateThresholdMinutes = 30,
@@ -41,10 +41,17 @@ class ExposedPlatformSettingsRepositoryTest {
     }
 
     @Test
-    fun `an admin-set visit fee is read`() = runTest {
-        execute("INSERT INTO platform_settings (key, value) VALUES ('visit_fee_fils', '15000')")
+    fun `an admin-changed visit fee is read`() = runTest {
+        execute("UPDATE platform_settings SET value = '15000' WHERE key = 'visit_fee_fils'")
 
         assertEquals(15_000L, repository.load().visitFeeFils)
+    }
+
+    @Test
+    fun `an unset visit fee reads as null`() = runTest {
+        execute("DELETE FROM platform_settings WHERE key = 'visit_fee_fils'")
+
+        assertEquals(null, repository.load().visitFeeFils)
     }
 
     @Test
