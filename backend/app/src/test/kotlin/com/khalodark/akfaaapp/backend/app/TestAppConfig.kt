@@ -12,11 +12,13 @@ import com.khalodark.akfaaapp.backend.infrastructure.persistence.DatabaseSetting
 fun testAppConfig(
     database: DatabaseSettings = DatabaseSettings("jdbc:postgresql://127.0.0.1:1/none", "none", "none", 1),
     migrateOnStart: Boolean = false,
+    schedulerEnabled: Boolean = false,
+    schedulerIntervalSeconds: Long = 30,
 ) = AppConfig(
     environment = Environment.DEVELOPMENT,
     version = "test",
     http = HttpConfig(port = 0),
     database = DatabaseConfig(database.url, database.user, database.password, database.maxPoolSize, migrateOnStart),
     sentry = SentryConfig(dsn = null),
-    scheduler = SchedulerConfig(enabled = false, intervalSeconds = 30),
+    scheduler = SchedulerConfig(enabled = schedulerEnabled, intervalSeconds = schedulerIntervalSeconds),
 )

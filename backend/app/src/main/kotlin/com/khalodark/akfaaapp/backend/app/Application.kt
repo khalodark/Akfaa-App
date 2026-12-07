@@ -6,6 +6,7 @@ import com.khalodark.akfaaapp.backend.api.http.installJson
 import com.khalodark.akfaaapp.backend.api.http.installProblemDetails
 import com.khalodark.akfaaapp.backend.api.http.installRequestIds
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
+import com.khalodark.akfaaapp.backend.application.scheduling.Scheduler
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DataSources
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DatabaseSettings
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.Migrations
@@ -15,8 +16,10 @@ import io.ktor.server.config.ApplicationConfig
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.routing.routing
+import org.koin.core.module.Module
 import org.koin.ktor.ext.get
 import org.koin.ktor.plugin.KoinIsolated
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * `run` starts the server. `run --args=migrate` applies the database migrations and exits; deployments
@@ -31,8 +34,9 @@ fun main(args: Array<String>) {
     embeddedServer(Netty, port = config.http.port) { module(config) }.start(wait = true)
 }
 
-fun Application.module(config: AppConfig) {
-    install(KoinIsolated) { modules(backendModules(config)) }
+/** [extraModules] lets tests add or override definitions, for example scheduled jobs. */
+fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList()) {
+    install(KoinIsolated) { modules(backendModules(config) + extraModules) }
     installRequestIds()
     installCallLogging()
     installProblemDetails()
@@ -40,6 +44,11 @@ fun Application.module(config: AppConfig) {
 
     if (config.database.migrateOnStart) {
         get<Migrations>().migrate()
+    }
+
+    if (config.scheduler.enabled) {
+        // Runs in the application's scope, so it stops when the server stops.
+        get<Scheduler>().start(this, config.scheduler.intervalSeconds.seconds)
     }
 
     routing {

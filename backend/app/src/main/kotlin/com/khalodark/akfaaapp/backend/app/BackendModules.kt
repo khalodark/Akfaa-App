@@ -5,6 +5,9 @@ import com.khalodark.akfaaapp.backend.application.health.ReadinessProbe
 import com.khalodark.akfaaapp.backend.application.time.Clock
 import com.khalodark.akfaaapp.backend.infrastructure.health.DatabaseReadinessProbe
 import com.khalodark.akfaaapp.backend.application.idempotency.IdempotencyStore
+import com.khalodark.akfaaapp.backend.application.scheduling.DistributedLock
+import com.khalodark.akfaaapp.backend.application.scheduling.ScheduledJob
+import com.khalodark.akfaaapp.backend.application.scheduling.Scheduler
 import com.khalodark.akfaaapp.backend.application.settings.PlatformSettingsRepository
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DataSources
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.Databases
@@ -12,12 +15,14 @@ import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedIdempote
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedPlatformSettingsRepository
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DatabaseSettings
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.Migrations
+import com.khalodark.akfaaapp.backend.infrastructure.scheduling.PostgresAdvisoryLock
 import com.zaxxer.hikari.HikariDataSource
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.onClose
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.withOptions
 import org.koin.dsl.module
+import org.slf4j.LoggerFactory
 import javax.sql.DataSource
 
 /** The backend's Koin graph: infrastructure adapters bound to application ports. */
@@ -27,7 +32,16 @@ fun backendModules(config: AppConfig): List<Module> = listOf(
         single<Clock> { Clock.System }
     },
     persistenceModule(config),
+    schedulingModule(),
 )
+
+private fun schedulingModule() = module {
+    single<DistributedLock> { PostgresAdvisoryLock(get()) }
+    single {
+        val log = LoggerFactory.getLogger(Scheduler::class.java)
+        Scheduler(getAll<ScheduledJob>(), get(), get()) { job, cause -> log.error("Scheduled job {} failed", job.name, cause) }
+    }
+}
 
 private fun persistenceModule(config: AppConfig) = module {
     single {
