@@ -19,13 +19,23 @@ class AppLanguageTest {
     }
 
     @Test
-    fun `layout direction follows the language of a locale tag`() {
-        assertEquals(LayoutDirection.Rtl, layoutDirectionForLocale("ar"))
-        assertEquals(LayoutDirection.Rtl, layoutDirectionForLocale("ar_JO"))
-        assertEquals(LayoutDirection.Rtl, layoutDirectionForLocale("ar-JO"))
-        assertEquals(LayoutDirection.Rtl, layoutDirectionForLocale("he-IL"))
-        assertEquals(LayoutDirection.Ltr, layoutDirectionForLocale("en-US"))
-        assertEquals(LayoutDirection.Ltr, layoutDirectionForLocale("fr"))
+    fun `with no selection a supported phone language is used`() {
+        assertEquals(AppLanguage.Arabic, AppLanguage.effective(selected = null, systemLocaleTag = "ar-JO"))
+        assertEquals(AppLanguage.English, AppLanguage.effective(selected = null, systemLocaleTag = "en_US"))
+    }
+
+    @Test
+    fun `with no selection an unsupported phone language falls back to English`() {
+        assertEquals(AppLanguage.English, AppLanguage.effective(selected = null, systemLocaleTag = "he-IL"))
+        assertEquals(AppLanguage.English, AppLanguage.effective(selected = null, systemLocaleTag = "iw"))
+        assertEquals(AppLanguage.English, AppLanguage.effective(selected = null, systemLocaleTag = "fr"))
+        assertEquals(LayoutDirection.Ltr, AppLanguage.effective(selected = null, systemLocaleTag = "he-IL").layoutDirection)
+    }
+
+    @Test
+    fun `a selected language wins over the phone language`() {
+        assertEquals(AppLanguage.Arabic, AppLanguage.effective(selected = AppLanguage.Arabic, systemLocaleTag = "en-US"))
+        assertEquals(AppLanguage.English, AppLanguage.effective(selected = AppLanguage.English, systemLocaleTag = "ar"))
     }
 
     @Test
