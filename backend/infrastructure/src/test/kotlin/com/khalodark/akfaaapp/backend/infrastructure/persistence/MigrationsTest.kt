@@ -94,9 +94,9 @@ class MigrationsTest {
         migrations.migrate()
         execute(
             """
-            INSERT INTO providers (type, display_name, base_location, travel_radius_m)
-            VALUES ('FREELANCER', 'Near', ST_SetSRID(ST_MakePoint(35.9106, 31.9539), 4326)::geography, 10000),
-                   ('FREELANCER', 'Far', ST_SetSRID(ST_MakePoint(35.0, 29.5), 4326)::geography, 10000)
+            INSERT INTO providers (type, status, display_name, base_location, travel_radius_m)
+            VALUES ('FREELANCER', 'ACTIVE', 'Near', ST_SetSRID(ST_MakePoint(35.9106, 31.9539), 4326)::geography, 10000),
+                   ('FREELANCER', 'ACTIVE', 'Far', ST_SetSRID(ST_MakePoint(35.0, 29.5), 4326)::geography, 10000)
             """.trimIndent(),
         )
 

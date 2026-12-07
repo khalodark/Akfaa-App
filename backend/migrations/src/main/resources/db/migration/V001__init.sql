@@ -20,7 +20,8 @@ CREATE TABLE users (
     id           uuid PRIMARY KEY DEFAULT uuidv7(),
     phone_e164   text        NOT NULL UNIQUE CHECK (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
     display_name text,
-    locale       text        NOT NULL DEFAULT 'ar' CHECK (locale IN ('ar', 'en', 'he')),
+    -- NULL until the user picks a language; the app follows the phone's language until then.
+    locale       text CHECK (locale IN ('ar', 'en', 'he')),
     status       text        NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'SUSPENDED', 'DELETED')),
     roles        text[]      NOT NULL DEFAULT '{}' CHECK (roles <@ ARRAY ['CUSTOMER', 'PROVIDER', 'ADMIN']),
     created_at   timestamptz NOT NULL DEFAULT now(),
@@ -108,8 +109,8 @@ CREATE TABLE providers (
     base_location     geography(Point, 4326),
     travel_radius_m   int CHECK (travel_radius_m > 0),
     accepts_emergency boolean      NOT NULL DEFAULT false,
-    status            text         NOT NULL DEFAULT 'ACTIVE'
-        CHECK (status IN ('ACTIVE', 'BLOCKED', 'SUSPENDED', 'DISABLED')),
+    -- Set explicitly by registration and admin actions: when a provider goes live is a business rule.
+    status            text         NOT NULL CHECK (status IN ('ACTIVE', 'BLOCKED', 'SUSPENDED', 'DISABLED')),
     verified_badge    boolean      NOT NULL DEFAULT false,
     rating_avg        numeric(3, 2) CHECK (rating_avg BETWEEN 1 AND 5),
     rating_count      int          NOT NULL DEFAULT 0 CHECK (rating_count >= 0),
