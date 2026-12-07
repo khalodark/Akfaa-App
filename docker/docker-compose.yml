@@ -1,4 +1,4 @@
-# Local development database: PostgreSQL 19 with PostGIS 3.7 (ADR-006).
+# Local development database: PostgreSQL 18 with PostGIS 3.6, matching Cloud SQL (ADR-006, ADR-011).
 # Start:  docker compose -f docker/docker-compose.yml up -d
 # Stop:   docker compose -f docker/docker-compose.yml down
 #
@@ -8,7 +8,7 @@ name: akfaaapp
 
 services:
   postgres:
-    image: postgis/postgis:19-3.7
+    image: postgis/postgis:18-3.6
     container_name: akfaaapp-postgres
     restart: unless-stopped
     environment:

@@ -29,7 +29,7 @@ Built with Kotlin Multiplatform, Compose Multiplatform, Ktor and PostgreSQL + Po
 ## Run
 
 ```
-docker compose -f docker/docker-compose.yml up -d       # Postgres 19 + PostGIS 3.7 on localhost:5432
+docker compose -f docker/docker-compose.yml up -d       # Postgres 18 + PostGIS 3.6 on localhost:5432
 ./gradlew :backend:app:run                               # backend on :8080, GET /health/live
 ./gradlew :apps:customer:androidApp:installDebug         # Customer app on a device or emulator
 ./gradlew :apps:provider:androidApp:installDebug         # Provider app
