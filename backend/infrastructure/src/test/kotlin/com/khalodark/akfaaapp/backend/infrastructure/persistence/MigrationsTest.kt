@@ -107,4 +107,24 @@ class MigrationsTest {
 
         assertEquals(listOf("Near"), within5km)
     }
+
+    @Test
+    fun `a new provider waits for admin approval`() {
+        migrations.migrate()
+        execute("INSERT INTO providers (type, display_name) VALUES ('FREELANCER', 'New')")
+
+        assertEquals(listOf("PENDING_APPROVAL"), query("SELECT status FROM providers") { it.getString(1) })
+    }
+
+    @Test
+    fun `provider status allows the approval outcomes and nothing else`() {
+        migrations.migrate()
+        val provider = "INSERT INTO providers (type, display_name, status, status_reason) VALUES ('SHOP', '%s', '%s', %s)"
+
+        listOf("PENDING_APPROVAL", "ACTIVE", "SUSPENDED", "BLOCKED", "DISABLED").forEach {
+            execute(provider.format(it, it, "NULL"))
+        }
+        execute(provider.format("Rejected", "REJECTED", "'ID photo unreadable'"))
+        assertFailsWith<SQLException> { execute(provider.format("Bad", "LIVE", "NULL")) }
+    }
 }
