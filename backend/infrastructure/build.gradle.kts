@@ -2,7 +2,10 @@ plugins {
     alias(libs.plugins.akfaa.jvm.library)
 }
 
-// Adapters for persistence and vendors. Exposed, HikariCP and Flyway arrive in Phase 2 (ADR-005).
+// Adapters: logging, persistence and vendors (ADR-005, ADR-012).
 dependencies {
     implementation(projects.backend.application)
+
+    api(libs.logback.classic)
+    implementation(libs.kotlinx.serialization.json)
 }

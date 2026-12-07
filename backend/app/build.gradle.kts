@@ -10,4 +10,6 @@ dependencies {
     implementation(projects.backend.api)
     implementation(projects.backend.application)
     implementation(projects.backend.infrastructure)
+
+    testImplementation(libs.kotlinx.serialization.json)
 }

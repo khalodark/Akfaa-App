@@ -1,5 +1,6 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.http.installCallLogging
 import com.khalodark.akfaaapp.backend.api.http.installJson
 import com.khalodark.akfaaapp.backend.api.http.installProblemDetails
 import com.khalodark.akfaaapp.backend.api.http.installRequestIds
@@ -17,6 +18,7 @@ fun main() {
 
 fun Application.module() {
     installRequestIds()
+    installCallLogging()
     installProblemDetails()
     installJson()
     routing {
