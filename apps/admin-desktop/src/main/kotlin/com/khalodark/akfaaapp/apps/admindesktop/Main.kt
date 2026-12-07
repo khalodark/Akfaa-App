@@ -8,6 +8,7 @@ import com.khalodark.akfaaapp.client.core.localization.resources.Res
 import com.khalodark.akfaaapp.client.core.localization.resources.app_name_admin
 import org.jetbrains.compose.resources.stringResource
 
+/** Entry point of the management desktop app: starts Koin, then opens the main window. */
 fun main() {
     startAdminKoin()
     application {

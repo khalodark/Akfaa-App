@@ -68,6 +68,7 @@ class ProblemException(val problemCode: ProblemCode, val detail: String? = null)
 
 private val problemJson = Json { explicitNulls = false }
 
+/** Responds with an RFC 9457 problem+json body for [code], carrying the request ID. */
 suspend fun ApplicationCall.respondProblem(code: ProblemCode, detail: String? = null) {
     val problem = Problem(
         type = "/problems/${code.code}",

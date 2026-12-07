@@ -7,6 +7,7 @@ import kotlin.time.Instant
  * the system time directly, so tests can pin or advance time.
  */
 fun interface Clock {
+    /** The current instant. */
     fun now(): Instant
 
     companion object {

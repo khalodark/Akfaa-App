@@ -9,6 +9,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
 
+/** JSON body of `/health/ready`: overall status, build version and database and schema state. */
 @Serializable
 data class ReadinessReport(
     val status: String,

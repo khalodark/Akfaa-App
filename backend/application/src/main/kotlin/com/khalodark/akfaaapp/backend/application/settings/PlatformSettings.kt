@@ -22,5 +22,6 @@ data class PlatformSettings(
 
 /** Port: reads the current platform settings. */
 interface PlatformSettingsRepository {
+    /** Reads all settings in one go. */
     suspend fun load(): PlatformSettings
 }

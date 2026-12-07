@@ -13,6 +13,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 import org.jetbrains.exposed.v1.json.jsonb
 import kotlinx.serialization.json.Json
 
+/** Exposed mapping of `platform_settings` (V001): one JSON value per key. */
 internal object PlatformSettingsTable : Table("platform_settings") {
     val key = text("key")
     val value = jsonb<JsonElement>("value", Json)

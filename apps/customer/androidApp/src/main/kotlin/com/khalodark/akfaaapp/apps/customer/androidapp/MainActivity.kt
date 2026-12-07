@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.khalodark.akfaaapp.apps.customer.CustomerApp
 
+/** The Customer app's single Activity; all screens are Compose content inside it. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

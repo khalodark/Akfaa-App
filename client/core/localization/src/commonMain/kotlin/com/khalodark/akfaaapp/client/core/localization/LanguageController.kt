@@ -13,6 +13,7 @@ class LanguageController(initial: AppLanguage? = null) {
 
     val selectedLanguage: StateFlow<AppLanguage?> = selected.asStateFlow()
 
+    /** Selects [language]; null goes back to following the phone's language. */
     fun select(language: AppLanguage?) {
         selected.value = language
     }

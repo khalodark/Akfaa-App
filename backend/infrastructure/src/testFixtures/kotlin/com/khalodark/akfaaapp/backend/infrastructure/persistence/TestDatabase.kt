@@ -18,12 +18,14 @@ object TestDatabase {
     private val user = System.getenv("AKFAA_TEST_DB_USER") ?: "akfaa"
     private val password = System.getenv("AKFAA_TEST_DB_PASSWORD") ?: "akfaa_dev_only"
 
+    /** Creates an empty database with a random name; close the result to drop it. */
     fun create(): ScratchDatabase {
         val name = "akfaa_test_" + UUID.randomUUID().toString().replace("-", "").take(16)
         admin { it.createStatement().use { statement -> statement.execute("CREATE DATABASE $name") } }
         return ScratchDatabase(name, DatabaseSettings(urlFor(name), user, password, maxPoolSize = 4))
     }
 
+    /** Drops [name], disconnecting anyone still using it. */
     internal fun drop(name: String) {
         admin { it.createStatement().use { statement -> statement.execute("DROP DATABASE IF EXISTS $name WITH (FORCE)") } }
     }

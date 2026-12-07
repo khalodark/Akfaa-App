@@ -37,6 +37,7 @@ private val mutatingMethods = setOf(HttpMethod.Post, HttpMethod.Put, HttpMethod.
 /** Identifies the caller a key belongs to; null means the call is not idempotency-tracked. */
 typealias IdempotencyScope = (ApplicationCall) -> UUID?
 
+/** Settings of the [Idempotency] plugin: where claims are stored and whose key a request uses. */
 class IdempotencyConfig {
     lateinit var store: IdempotencyStore
     var scope: IdempotencyScope = { null }

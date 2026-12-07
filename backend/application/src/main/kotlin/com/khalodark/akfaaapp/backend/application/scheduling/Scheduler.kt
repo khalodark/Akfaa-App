@@ -19,6 +19,7 @@ interface ScheduledJob {
     /** Stable and unique: it names the job's lock. */
     val name: String
 
+    /** Does one round of the job's work; [now] is the scheduler's tick time. */
     suspend fun run(now: Instant)
 }
 
@@ -28,8 +29,10 @@ interface DistributedLock {
     suspend fun tryWithLock(name: String, block: suspend () -> Unit): Boolean
 }
 
+/** What happened to a job in one tick: it ran, another instance held its lock, or it threw. */
 enum class JobOutcome { RAN, SKIPPED_LOCKED, FAILED }
 
+/** Runs every [ScheduledJob] on each tick, each under its own [DistributedLock], so jobs run once across instances. A failing job is reported and does not stop the others. */
 class Scheduler(
     private val jobs: List<ScheduledJob>,
     private val lock: DistributedLock,

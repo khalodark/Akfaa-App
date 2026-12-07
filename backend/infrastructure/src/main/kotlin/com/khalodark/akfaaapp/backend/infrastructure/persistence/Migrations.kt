@@ -24,6 +24,7 @@ class Migrations(dataSource: DataSource) {
     /** Applies pending migrations and returns how many were applied. */
     fun migrate(): Int = flyway.migrate().migrationsExecuted
 
+    /** Reports the applied and newest available schema versions without changing anything. */
     fun status(): MigrationStatus {
         val info = flyway.info()
         return MigrationStatus(

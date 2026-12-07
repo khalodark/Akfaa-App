@@ -12,6 +12,7 @@ val ApiJson = Json {
     explicitNulls = false
 }
 
+/** Makes [ApiJson] the JSON format for request and response bodies. */
 fun Application.installJson() {
     install(ContentNegotiation) { json(ApiJson) }
 }

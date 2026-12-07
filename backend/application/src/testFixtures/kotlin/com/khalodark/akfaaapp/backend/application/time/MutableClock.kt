@@ -10,10 +10,12 @@ class MutableClock(start: Instant) : Clock {
 
     override fun now(): Instant = current
 
+    /** Moves time forward by [duration]. */
     fun advanceBy(duration: Duration) {
         current += duration
     }
 
+    /** Jumps to [instant]. */
     fun setTo(instant: Instant) {
         current = instant
     }

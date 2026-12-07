@@ -6,12 +6,14 @@ import androidx.compose.runtime.ProvidedValue
 import androidx.compose.ui.platform.LocalConfiguration
 import java.util.Locale
 
+/** Android: switches the locale through the default `Locale` and the Compose `Configuration`. */
 actual object LocalAppLocale {
     private var systemDefault: Locale? = null
 
     actual val current: String
         @Composable get() = Locale.getDefault().toLanguageTag()
 
+    /** Applies [value], or the locale the app started with when null. */
     @Composable
     actual infix fun provides(value: String?): ProvidedValue<*> {
         val default = systemDefault ?: Locale.getDefault().also { systemDefault = it }

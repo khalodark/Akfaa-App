@@ -24,6 +24,7 @@ import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 import kotlin.uuid.toKotlinUuid
 
+/** Exposed mapping of `idempotency_keys` (V001). */
 internal object IdempotencyKeysTable : Table("idempotency_keys") {
     val userId = uuid("user_id")
     val key = uuid("key")

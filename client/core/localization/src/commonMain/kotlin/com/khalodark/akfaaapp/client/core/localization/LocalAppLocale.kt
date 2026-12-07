@@ -12,6 +12,7 @@ expect object LocalAppLocale {
     val current: String
         @Composable get
 
+    /** Overrides the locale for the content below; null means the system locale. */
     @Composable
     infix fun provides(value: String?): ProvidedValue<*>
 }

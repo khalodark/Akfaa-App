@@ -19,6 +19,7 @@ object LogRedactor {
     private val jordanLocalMobile = Regex("""(?<![\w+])07[789]\d{5}(\d{2})(?!\d)""")
     private val internationalNumber = Regex("""(?<!\w)(?:\+|00)(\d{6,13})(\d{2})(?!\d)""")
 
+    /** Returns [text] with tokens, secrets, OTP codes, phone numbers and coordinates masked. */
     fun redact(text: String): String = text
         .replace(bearerToken, "Bearer $REDACTED")
         .replace(jwt, REDACTED)

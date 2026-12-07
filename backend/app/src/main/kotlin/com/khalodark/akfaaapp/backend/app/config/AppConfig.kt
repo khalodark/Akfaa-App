@@ -5,6 +5,7 @@ import io.ktor.server.config.ApplicationConfig
 /** Thrown at startup when the configuration is incomplete or invalid, so a bad deployment fails fast. */
 class InvalidConfigurationException(message: String) : IllegalStateException(message)
 
+/** Where the backend runs. Development allows local-only conveniences (default DB password, migrate on start). */
 enum class Environment {
     DEVELOPMENT,
     STAGING,
@@ -12,6 +13,7 @@ enum class Environment {
     ;
 
     companion object {
+        /** Parses a name case-insensitively; an unknown name fails startup. */
         fun parse(name: String): Environment =
             entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
                 ?: throw InvalidConfigurationException(
@@ -20,8 +22,10 @@ enum class Environment {
     }
 }
 
+/** HTTP server settings. */
 data class HttpConfig(val port: Int)
 
+/** PostgreSQL connection settings. Not a data class, so the password never reaches `toString`. */
 class DatabaseConfig(
     val url: String,
     val user: String,
@@ -39,8 +43,10 @@ class DatabaseConfig(
     }
 }
 
+/** Error tracking settings; a null [dsn] turns Sentry off. */
 data class SentryConfig(val dsn: String?)
 
+/** Background scheduler settings: whether it runs and how often it ticks. */
 data class SchedulerConfig(val enabled: Boolean, val intervalSeconds: Long)
 
 /**
@@ -56,6 +62,7 @@ data class AppConfig(
     val scheduler: SchedulerConfig,
 ) {
     companion object {
+        /** Reads and validates the `akfaa` section; throws [InvalidConfigurationException] when something is missing. */
         fun from(config: ApplicationConfig): AppConfig {
             val akfaa = config.config("akfaa")
             val environment = Environment.parse(akfaa.string("environment"))

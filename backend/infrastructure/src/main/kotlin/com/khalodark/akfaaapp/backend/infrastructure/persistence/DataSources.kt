@@ -7,6 +7,7 @@ import com.zaxxer.hikari.HikariDataSource
 object DataSources {
     private const val CONNECTION_TIMEOUT_MS = 5_000L
 
+    /** Creates the HikariCP pool. Auto-commit is off because Exposed manages transactions. */
     fun create(settings: DatabaseSettings): HikariDataSource = HikariDataSource(
         HikariConfig().apply {
             jdbcUrl = settings.url

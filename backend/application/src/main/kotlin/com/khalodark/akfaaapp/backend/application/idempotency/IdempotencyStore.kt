@@ -35,8 +35,10 @@ sealed interface ClaimResult {
  * another caller's response.
  */
 interface IdempotencyStore {
+    /** Claims [key] for this request, or says why it cannot run (replay, in progress, or a different request). */
     suspend fun claim(scope: UUID, key: UUID, requestHash: String): ClaimResult
 
+    /** Stores the response of a claimed request so repeats get it again. */
     suspend fun complete(scope: UUID, key: UUID, response: StoredResponse)
 
     /** Forgets an unfinished claim (the request failed), so a retry runs it again. */

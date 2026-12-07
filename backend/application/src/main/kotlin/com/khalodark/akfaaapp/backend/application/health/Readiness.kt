@@ -27,5 +27,6 @@ data class Readiness(
 
 /** Port: checks the dependencies the instance needs to serve requests. Never throws. */
 fun interface ReadinessProbe {
+    /** Checks the dependencies now and describes the result. */
     suspend fun check(): Readiness
 }

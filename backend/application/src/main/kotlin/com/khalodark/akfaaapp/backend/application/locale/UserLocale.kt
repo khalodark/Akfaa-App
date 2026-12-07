@@ -13,6 +13,7 @@ enum class UserLocale(val tag: String) {
         /** Used when the phone's language is not supported, Hebrew included (approved 2026-12-07). */
         val FALLBACK = EN
 
+        /** The locale stored as [tag] in `users.locale`, or null for an unsupported tag. */
         fun fromTag(tag: String): UserLocale? = entries.firstOrNull { it.tag == tag }
 
         /**
