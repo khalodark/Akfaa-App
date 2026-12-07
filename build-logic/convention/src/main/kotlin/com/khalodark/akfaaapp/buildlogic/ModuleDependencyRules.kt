@@ -53,8 +53,8 @@ object ModuleDependencyRules {
         Rule(":backend:application", listOf(":shared:domain"), "use cases depend on the domain and their own ports"),
         Rule(
             ":backend:infrastructure",
-            listOf(":backend:application", ":shared:domain"),
-            "adapters implement application ports",
+            listOf(":backend:application", ":shared:domain", ":backend:migrations"),
+            "adapters implement application ports; Flyway loads the migrations from the classpath",
         ),
         Rule(":backend:migrations", emptyList(), "migrations are plain SQL"),
     )

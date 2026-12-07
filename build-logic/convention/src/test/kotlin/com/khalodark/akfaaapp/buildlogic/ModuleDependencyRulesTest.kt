@@ -25,7 +25,7 @@ class ModuleDependencyRulesTest {
         ":backend:app" to setOf(":backend:api", ":backend:infrastructure", ":backend:application"),
         ":backend:api" to setOf(":backend:application", ":shared:api-contract"),
         ":backend:application" to setOf(":shared:domain"),
-        ":backend:infrastructure" to setOf(":backend:application"),
+        ":backend:infrastructure" to setOf(":backend:application", ":backend:migrations"),
         ":backend:migrations" to emptySet(),
     )
 
@@ -68,6 +68,13 @@ class ModuleDependencyRulesTest {
         assertViolation(":backend:application", ":backend:infrastructure")
         assertViolation(":backend:application", ":backend:api")
         assertViolation(":backend:api", ":backend:infrastructure")
+    }
+
+    @Test
+    fun `only the persistence layer may load the migrations`() {
+        assertViolation(":backend:api", ":backend:migrations")
+        assertViolation(":backend:application", ":backend:migrations")
+        assertViolation(":backend:migrations", ":backend:infrastructure")
     }
 
     @Test
