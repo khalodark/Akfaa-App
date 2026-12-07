@@ -1,8 +1,10 @@
 package com.khalodark.akfaaapp.backend.app
 
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
+import com.khalodark.akfaaapp.backend.application.errors.ErrorReporter
 import com.khalodark.akfaaapp.backend.application.health.ReadinessProbe
 import com.khalodark.akfaaapp.backend.application.time.Clock
+import com.khalodark.akfaaapp.backend.infrastructure.errors.SentryErrorReporting
 import com.khalodark.akfaaapp.backend.infrastructure.health.DatabaseReadinessProbe
 import com.khalodark.akfaaapp.backend.application.idempotency.IdempotencyStore
 import com.khalodark.akfaaapp.backend.application.scheduling.DistributedLock
@@ -30,6 +32,9 @@ fun backendModules(config: AppConfig): List<Module> = listOf(
     module {
         single { config }
         single<Clock> { Clock.System }
+        single<ErrorReporter>(createdAtStart = true) {
+            SentryErrorReporting.start(config.sentry.dsn, config.environment.name.lowercase(), config.version)
+        } withOptions { onClose { SentryErrorReporting.stop() } }
     },
     persistenceModule(config),
     schedulingModule(),
@@ -39,7 +44,11 @@ private fun schedulingModule() = module {
     single<DistributedLock> { PostgresAdvisoryLock(get()) }
     single {
         val log = LoggerFactory.getLogger(Scheduler::class.java)
-        Scheduler(getAll<ScheduledJob>(), get(), get()) { job, cause -> log.error("Scheduled job {} failed", job.name, cause) }
+        val errorReporter = get<ErrorReporter>()
+        Scheduler(getAll<ScheduledJob>(), get(), get()) { job, cause ->
+            log.error("Scheduled job {} failed", job.name, cause)
+            errorReporter.report(cause, requestId = null)
+        }
     }
 }
 

@@ -85,7 +85,7 @@ suspend fun ApplicationCall.respondProblem(code: ProblemCode, detail: String? = 
  * (error tracking) and answered with a generic 500 that reveals nothing about the cause.
  */
 fun Application.installProblemDetails(
-    onUnexpectedError: (cause: Throwable, call: ApplicationCall) -> Unit = { _, _ -> },
+    onUnexpectedError: (cause: Throwable, requestId: String?) -> Unit = { _, _ -> },
 ) {
     install(StatusPages) {
         exception<ProblemException> { call, cause -> call.respondProblem(cause.problemCode, cause.detail) }
@@ -98,7 +98,7 @@ fun Application.installProblemDetails(
         exception<BadRequestException> { call, _ -> call.respondProblem(ProblemCode.MALFORMED_REQUEST) }
         exception<Throwable> { call, cause ->
             call.application.log.error("Unhandled error", cause)
-            onUnexpectedError(cause, call)
+            onUnexpectedError(cause, call.callId)
             call.respondProblem(ProblemCode.INTERNAL)
         }
         status(HttpStatusCode.NotFound) { call, _ -> call.respondProblem(ProblemCode.NOT_FOUND) }

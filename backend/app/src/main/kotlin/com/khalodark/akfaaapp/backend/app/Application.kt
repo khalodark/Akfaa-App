@@ -6,6 +6,7 @@ import com.khalodark.akfaaapp.backend.api.http.installJson
 import com.khalodark.akfaaapp.backend.api.http.installProblemDetails
 import com.khalodark.akfaaapp.backend.api.http.installRequestIds
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
+import com.khalodark.akfaaapp.backend.application.errors.ErrorReporter
 import com.khalodark.akfaaapp.backend.application.scheduling.Scheduler
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DataSources
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DatabaseSettings
@@ -39,7 +40,8 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
     install(KoinIsolated) { modules(backendModules(config) + extraModules) }
     installRequestIds()
     installCallLogging()
-    installProblemDetails()
+    val errorReporter = get<ErrorReporter>()
+    installProblemDetails(onUnexpectedError = errorReporter::report)
     installJson()
 
     if (config.database.migrateOnStart) {

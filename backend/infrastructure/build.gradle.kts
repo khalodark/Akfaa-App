@@ -20,6 +20,7 @@ dependencies {
     api(libs.exposed.jdbc)
     implementation(libs.exposed.java.time)
     implementation(libs.exposed.json)
+    implementation(libs.sentry)
 
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlinx.coroutines.test)
