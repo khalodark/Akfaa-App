@@ -3,6 +3,15 @@ package com.khalodark.akfaaapp.backend.app
 import com.khalodark.akfaaapp.backend.api.health.ReadinessReport
 import com.khalodark.akfaaapp.backend.api.http.Problem
 import com.khalodark.akfaaapp.backend.api.http.ProblemCode
+import com.khalodark.akfaaapp.shared.apicontract.auth.DevOtpInboxBody
+import com.khalodark.akfaaapp.shared.apicontract.auth.DevOtpInboxResponse
+import com.khalodark.akfaaapp.shared.apicontract.auth.MeResponse
+import com.khalodark.akfaaapp.shared.apicontract.auth.OtpRequestBody
+import com.khalodark.akfaaapp.shared.apicontract.auth.OtpRequestedResponse
+import com.khalodark.akfaaapp.shared.apicontract.auth.OtpVerifyBody
+import com.khalodark.akfaaapp.shared.apicontract.auth.RefreshBody
+import com.khalodark.akfaaapp.shared.apicontract.auth.SessionTokensResponse
+import com.khalodark.akfaaapp.shared.apicontract.auth.SessionUser
 import io.ktor.server.application.Application
 import io.ktor.server.application.pluginOrNull
 import io.ktor.server.routing.RoutingRoot
@@ -77,6 +86,21 @@ class OpenApiSpecTest {
     @Test
     fun `the readiness schema matches its DTO`() {
         assertSchemaMatches(schema("ReadinessReport"), ReadinessReport.serializer())
+    }
+
+    @Test
+    fun `the auth schemas match the shared DTOs`() {
+        mapOf(
+            "OtpRequestBody" to OtpRequestBody.serializer(),
+            "OtpRequestedResponse" to OtpRequestedResponse.serializer(),
+            "OtpVerifyBody" to OtpVerifyBody.serializer(),
+            "RefreshBody" to RefreshBody.serializer(),
+            "SessionUser" to SessionUser.serializer(),
+            "SessionTokensResponse" to SessionTokensResponse.serializer(),
+            "MeResponse" to MeResponse.serializer(),
+            "DevOtpInboxBody" to DevOtpInboxBody.serializer(),
+            "DevOtpInboxResponse" to DevOtpInboxResponse.serializer(),
+        ).forEach { (name, serializer) -> assertSchemaMatches(schema(name), serializer) }
     }
 
     private fun schema(name: String) = spec["components"]!!.jsonObject["schemas"]!!.jsonObject[name]!!.jsonObject

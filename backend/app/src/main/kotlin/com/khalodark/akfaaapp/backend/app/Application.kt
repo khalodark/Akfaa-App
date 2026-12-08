@@ -1,5 +1,8 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.auth.authRoutes
+import com.khalodark.akfaaapp.backend.api.auth.devOtpRoutes
+import com.khalodark.akfaaapp.backend.api.auth.installAccessTokenAuthentication
 import com.khalodark.akfaaapp.backend.api.health.healthRoutes
 import com.khalodark.akfaaapp.backend.api.http.installCallLogging
 import com.khalodark.akfaaapp.backend.api.http.installJson
@@ -7,6 +10,7 @@ import com.khalodark.akfaaapp.backend.api.http.installProblemDetails
 import com.khalodark.akfaaapp.backend.api.http.installRequestIds
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
 import com.khalodark.akfaaapp.backend.app.config.DatabaseConfig
+import com.khalodark.akfaaapp.backend.app.config.Environment
 import com.khalodark.akfaaapp.backend.application.errors.ErrorReporter
 import com.khalodark.akfaaapp.backend.application.scheduling.Scheduler
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DataSources
@@ -45,6 +49,7 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
     val errorReporter = get<ErrorReporter>()
     installProblemDetails(onUnexpectedError = errorReporter::report)
     installJson()
+    installAccessTokenAuthentication(tokens = get(), clock = get())
 
     if (config.database.migrateOnStart) {
         get<Migrations>().migrate()
@@ -57,6 +62,9 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
 
     routing {
         healthRoutes(readinessProbe = get(), appVersion = config.version)
+        authRoutes(get())
+        // Reads codes without SMS; never installed outside development.
+        if (config.environment == Environment.DEVELOPMENT) devOtpRoutes(get())
     }
 }
 

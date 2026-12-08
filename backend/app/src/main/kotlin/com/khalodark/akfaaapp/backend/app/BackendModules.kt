@@ -1,6 +1,37 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.auth.AuthEndpoints
+import com.khalodark.akfaaapp.backend.api.auth.JwtAccessTokens
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
+import com.khalodark.akfaaapp.backend.app.config.Environment
+import com.khalodark.akfaaapp.backend.app.config.InvalidConfigurationException
+import com.khalodark.akfaaapp.backend.application.auth.AccessTokenIssuer
+import com.khalodark.akfaaapp.backend.application.auth.AdminAllowlist
+import com.khalodark.akfaaapp.backend.application.auth.DevOtpInbox
+import com.khalodark.akfaaapp.backend.application.auth.Logout
+import com.khalodark.akfaaapp.backend.application.auth.OriginHasher
+import com.khalodark.akfaaapp.backend.application.auth.OtpChallengeRepository
+import com.khalodark.akfaaapp.backend.application.auth.OtpCodeGenerator
+import com.khalodark.akfaaapp.backend.application.auth.OtpHasher
+import com.khalodark.akfaaapp.backend.application.auth.OtpPolicy
+import com.khalodark.akfaaapp.backend.application.auth.OtpSender
+import com.khalodark.akfaaapp.backend.application.auth.RefreshSession
+import com.khalodark.akfaaapp.backend.application.auth.RefreshTokens
+import com.khalodark.akfaaapp.backend.application.auth.RequestOtp
+import com.khalodark.akfaaapp.backend.application.auth.SessionPolicy
+import com.khalodark.akfaaapp.backend.application.auth.SessionRepository
+import com.khalodark.akfaaapp.backend.application.auth.SignIn
+import com.khalodark.akfaaapp.backend.application.auth.UserRepository
+import com.khalodark.akfaaapp.backend.application.auth.VerifyOtp
+import com.khalodark.akfaaapp.backend.infrastructure.auth.DevOtpSender
+import com.khalodark.akfaaapp.backend.infrastructure.auth.HmacOriginHasher
+import com.khalodark.akfaaapp.backend.infrastructure.auth.HmacOtpHasher
+import com.khalodark.akfaaapp.backend.infrastructure.auth.SecureRandomOtpCodeGenerator
+import com.khalodark.akfaaapp.backend.infrastructure.auth.SecureRefreshTokens
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedAdminAllowlist
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedOtpChallengeRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedSessionRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedUserRepository
 import com.khalodark.akfaaapp.backend.application.errors.ErrorReporter
 import com.khalodark.akfaaapp.backend.application.health.ReadinessProbe
 import com.khalodark.akfaaapp.backend.application.time.Clock
@@ -38,7 +69,46 @@ fun backendModules(config: AppConfig): List<Module> = listOf(
     },
     persistenceModule(config),
     schedulingModule(),
+    authModule(config),
 )
+
+/** Sign-in: OTP challenges, sessions and access tokens (docs/SECURITY.md §2). */
+private fun authModule(config: AppConfig) = module {
+    single {
+        OtpPolicy(
+            maxSendsPerIpPerHour = config.auth.maxOtpSendsPerIpPerHour,
+            maxSendsPerDevicePerHour = config.auth.maxOtpSendsPerDevicePerHour,
+        )
+    }
+    single { SessionPolicy() }
+    single<OtpChallengeRepository> { ExposedOtpChallengeRepository(get()) }
+    single<UserRepository> { ExposedUserRepository(get()) }
+    single<AdminAllowlist> { ExposedAdminAllowlist(get()) }
+    single<SessionRepository> { ExposedSessionRepository(get()) }
+    single<OtpHasher> { HmacOtpHasher(config.auth.otpPepper) }
+    single<OriginHasher> { HmacOriginHasher(config.auth.otpPepper) }
+    single<OtpCodeGenerator> { SecureRandomOtpCodeGenerator(get<OtpPolicy>().codeLength) }
+    single<RefreshTokens> { SecureRefreshTokens() }
+    single { JwtAccessTokens(config.auth.jwtKeys, get<SessionPolicy>().accessTokenTtl) } withOptions {
+        bind<AccessTokenIssuer>()
+    }
+    single { DevOtpInbox() }
+    // No SMS provider is selected yet (open item), so only development can send codes, into the dev inbox.
+    single<OtpSender>(createdAtStart = true) {
+        if (config.environment != Environment.DEVELOPMENT) {
+            throw InvalidConfigurationException(
+                "No SMS provider is integrated yet, so ${config.environment.name.lowercase()} cannot send sign-in codes.",
+            )
+        }
+        DevOtpSender(get())
+    }
+    single { RequestOtp(get(), get(), get(), get(), get(), get()) }
+    single { VerifyOtp(get(), get(), get(), get()) }
+    single { SignIn(get(), get(), get(), get(), get(), get(), get()) }
+    single { RefreshSession(get(), get(), get(), get(), get(), get()) }
+    single { Logout(get(), get()) }
+    single { AuthEndpoints(get(), get(), get(), get(), get(), get(), get(), get()) }
+}
 
 private fun schedulingModule() = module {
     single<DistributedLock> { PostgresAdvisoryLock(get()) }

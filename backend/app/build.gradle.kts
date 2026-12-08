@@ -14,6 +14,8 @@ dependencies {
     implementation(libs.koin.ktor)
 
     testImplementation(testFixtures(projects.backend.infrastructure))
+    // OpenApiSpecTest checks the documented schemas against the shared request and response DTOs.
+    testImplementation(projects.shared.apiContract)
     testImplementation(libs.koin.test)
     testImplementation(libs.kotlinx.serialization.json)
 }

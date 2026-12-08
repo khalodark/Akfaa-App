@@ -9,7 +9,9 @@
     { "url": "/", "description": "The backend itself. The public domain is open item O-8." }
   ],
   "tags": [
-    { "name": "system", "description": "Probes for the hosting platform. Not versioned and not public." }
+    { "name": "system", "description": "Probes for the hosting platform. Not versioned and not public." },
+    { "name": "auth", "description": "Phone and OTP sign-in, tokens and the caller's account." },
+    { "name": "development", "description": "Local development helpers. Never served outside development." }
   ],
   "paths": {
     "/health/live": {
@@ -44,6 +46,110 @@
           }
         }
       }
+    },
+    "/api/v1/auth/otp/request": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "requestOtp",
+        "summary": "Send a 6-digit sign-in code by SMS to a Jordanian mobile number. Codes live 5 minutes; a new one may be asked for after 60 seconds.",
+        "parameters": [{ "$ref": "#/components/parameters/App" }, { "$ref": "#/components/parameters/RequestId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OtpRequestBody" } } } },
+        "responses": {
+          "200": {
+            "description": "A code was sent.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OtpRequestedResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "429": { "$ref": "#/components/responses/RetryLater" }
+        }
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "verifyOtp",
+        "summary": "Check the code and sign in to the app named by X-App. Creates the account on first sign-in; the admin app needs an allowlisted phone.",
+        "parameters": [{ "$ref": "#/components/parameters/App" }, { "$ref": "#/components/parameters/RequestId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OtpVerifyBody" } } } },
+        "responses": {
+          "200": {
+            "description": "Signed in.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionTokensResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "403": { "$ref": "#/components/responses/Problem" },
+          "429": { "$ref": "#/components/responses/RetryLater" }
+        }
+      }
+    },
+    "/api/v1/auth/token/refresh": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "refreshTokens",
+        "summary": "Swap a refresh token for a new token pair. Each refresh token works once; reusing one ends the whole session.",
+        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshBody" } } } },
+        "responses": {
+          "200": {
+            "description": "New tokens.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionTokensResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "401": { "$ref": "#/components/responses/Problem" },
+          "403": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "logout",
+        "summary": "End the caller's session; its refresh tokens stop working.",
+        "security": [{ "accessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+        "responses": {
+          "204": { "description": "Signed out.", "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } } },
+          "401": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": ["auth"],
+        "operationId": "getMe",
+        "summary": "The caller's own account.",
+        "security": [{ "accessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MeResponse" } } }
+          },
+          "401": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/dev/otp-inbox": {
+      "post": {
+        "tags": ["development"],
+        "operationId": "readDevOtpInbox",
+        "summary": "Development only, never served elsewhere: the last code sent to a phone, so developers can sign in without SMS.",
+        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DevOtpInboxBody" } } } },
+        "responses": {
+          "200": {
+            "description": "The code.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DevOtpInboxResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "404": { "$ref": "#/components/responses/Problem" }
+        }
+      }
     }
   },
   "components": {
@@ -52,12 +158,23 @@
         "description": "The request's correlation ID: the client's X-Request-Id when it is 1-64 characters of [A-Za-z0-9._-], otherwise a generated UUID.",
         "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" }
       },
+      "RetryAfter": {
+        "description": "Seconds until the request may be retried.",
+        "schema": { "type": "integer" }
+      },
       "IdempotentReplayed": {
         "description": "Present and true when the response is a replay of the first request with the same Idempotency-Key.",
         "schema": { "type": "string", "const": "true" }
       }
     },
     "parameters": {
+      "App": {
+        "name": "X-App",
+        "in": "header",
+        "required": true,
+        "description": "The app signing in. A session belongs to one app, and its roles come from it.",
+        "schema": { "type": "string", "enum": ["customer", "provider", "admin"] }
+      },
       "RequestId": {
         "name": "X-Request-Id",
         "in": "header",
@@ -124,13 +241,92 @@
           "expectedSchemaVersion": { "type": "string", "description": "The newest migration this build ships." }
         },
         "required": ["status", "version", "database"]
+      },
+      "OtpRequestBody": {
+        "type": "object",
+        "properties": {
+          "phone": { "type": "string", "description": "A Jordanian mobile number as typed: 07X XXX XXXX, +962 7X…, 00962 7X…; Arabic-Indic digits are accepted." },
+          "deviceId": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$", "description": "A random ID the app keeps per installation; feeds the per-device send limit." }
+        },
+        "required": ["phone", "deviceId"]
+      },
+      "OtpRequestedResponse": {
+        "type": "object",
+        "properties": {
+          "expiresAt": { "type": "string", "format": "date-time" },
+          "resendAt": { "type": "string", "format": "date-time", "description": "When a new code may be asked for." }
+        },
+        "required": ["expiresAt", "resendAt"]
+      },
+      "OtpVerifyBody": {
+        "type": "object",
+        "properties": {
+          "phone": { "type": "string" },
+          "code": { "type": "string", "description": "The 6 digits from the SMS." },
+          "deviceId": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" }
+        },
+        "required": ["phone", "code", "deviceId"]
+      },
+      "RefreshBody": {
+        "type": "object",
+        "properties": { "refreshToken": { "type": "string" } },
+        "required": ["refreshToken"]
+      },
+      "SessionUser": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "app": { "type": "string", "enum": ["CUSTOMER", "PROVIDER", "ADMIN"] },
+          "roles": { "type": "array", "items": { "type": "string", "enum": ["CUSTOMER", "PROVIDER_OWNER", "PROVIDER_WORKER", "ADMIN"] } }
+        },
+        "required": ["id", "app", "roles"]
+      },
+      "SessionTokensResponse": {
+        "type": "object",
+        "description": "Store both tokens in the platform's secure storage. The access token is an ES256 JWT for the Authorization: Bearer header.",
+        "properties": {
+          "accessToken": { "type": "string" },
+          "accessTokenExpiresAt": { "type": "string", "format": "date-time", "description": "15 minutes after issue." },
+          "refreshToken": { "type": "string", "description": "Opaque; works once." },
+          "refreshTokenExpiresAt": { "type": "string", "format": "date-time", "description": "30 days, sliding; admin sessions end 8 hours after sign-in." },
+          "user": { "$ref": "#/components/schemas/SessionUser" }
+        },
+        "required": ["accessToken", "accessTokenExpiresAt", "refreshToken", "refreshTokenExpiresAt", "user"]
+      },
+      "MeResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "phone": { "type": "string", "description": "The caller's own number in E.164, for example +962791234567." },
+          "app": { "type": "string", "enum": ["CUSTOMER", "PROVIDER", "ADMIN"] },
+          "roles": { "type": "array", "items": { "type": "string", "enum": ["CUSTOMER", "PROVIDER_OWNER", "PROVIDER_WORKER", "ADMIN"] } }
+        },
+        "required": ["id", "phone", "app", "roles"]
+      },
+      "DevOtpInboxBody": {
+        "type": "object",
+        "properties": { "phone": { "type": "string" } },
+        "required": ["phone"]
+      },
+      "DevOtpInboxResponse": {
+        "type": "object",
+        "properties": { "code": { "type": "string" } },
+        "required": ["code"]
       }
     },
     "responses": {
       "Problem": {
         "description": "An error, as RFC 9457 problem details.",
         "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+      },
+      "RetryLater": {
+        "description": "Too many requests: auth.otp_too_soon, auth.otp_rate_limited or auth.otp_locked. retryAt says when to try again.",
+        "headers": { "Retry-After": { "$ref": "#/components/headers/RetryAfter" } },
+        "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
       }
+    },
+    "securitySchemes": {
+      "accessToken": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "The access token from verify or refresh. Missing, invalid or expired: 401 auth.unauthenticated." }
     }
   }
 }
