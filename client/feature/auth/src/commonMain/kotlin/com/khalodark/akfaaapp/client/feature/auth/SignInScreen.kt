@@ -288,7 +288,7 @@ private val CodeDigitsTransformation = InputTransformation {
 }
 
 @Composable
-private fun PrimaryButton(label: String, enabled: Boolean, busy: Boolean, tag: String, onClick: () -> Unit) {
+internal fun PrimaryButton(label: String, enabled: Boolean, busy: Boolean, tag: String, onClick: () -> Unit) {
     Button(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(56.dp).testTag(tag)) {
         if (busy) {
             CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
@@ -299,7 +299,7 @@ private fun PrimaryButton(label: String, enabled: Boolean, busy: Boolean, tag: S
 }
 
 @Composable
-private fun ErrorText(text: String) {
+internal fun ErrorText(text: String) {
     Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 }
 

@@ -47,4 +47,14 @@
     <string name="auth_error_blocked">هذا الحساب محظور. تواصل مع الدعم.</string>
     <string name="auth_error_no_connection">لا يوجد اتصال. تحقّق من الإنترنت وحاول مرة أخرى.</string>
     <string name="auth_error_unexpected">حدث خطأ ما. حاول مرة أخرى.</string>
+
+    <!-- خطوة الملف الشخصي عند أول تسجيل دخول -->
+    <string name="profile_title">أنشئ حسابك</string>
+    <string name="profile_subtitle">أخبرنا باسمك ليعرف الفنيون من سيستقبلهم.</string>
+    <string name="profile_name_label">الاسم الكامل</string>
+    <string name="profile_terms">أوافق على شروط الخدمة وسياسة الخصوصية</string>
+    <string name="profile_submit">إنشاء الحساب</string>
+    <string name="profile_technician">هل أنت فني؟ حمّل تطبيق أكفاء برو.</string>
+    <string name="profile_error_name">أدخل اسمك: من 2 إلى 60 حرفاً، منها حرفان على الأقل.</string>
+    <string name="profile_error_terms">وافق على الشروط للمتابعة.</string>
 </resources>

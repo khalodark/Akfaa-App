@@ -8,4 +8,5 @@ import org.koin.dsl.module
 val authFeatureModule = module {
     viewModel { SignInViewModel(get()) }
     viewModelOf(::SessionViewModel)
+    viewModelOf(::ProfileViewModel)
 }

@@ -39,4 +39,14 @@
     <string name="auth_error_blocked">This account is blocked. Contact support.</string>
     <string name="auth_error_no_connection">No connection. Check your internet and try again.</string>
     <string name="auth_error_unexpected">Something went wrong. Try again.</string>
+
+    <!-- First sign-in profile step (customer app). Terms text pends legal review (O-12). -->
+    <string name="profile_title">Create your account</string>
+    <string name="profile_subtitle">Tell us your name so technicians know who to expect.</string>
+    <string name="profile_name_label">Full name</string>
+    <string name="profile_terms">I agree to the Terms of Service and the Privacy Policy</string>
+    <string name="profile_submit">Create account</string>
+    <string name="profile_technician">Are you a technician? Download the Akfaa Pro app.</string>
+    <string name="profile_error_name">Enter your name: 2 to 60 characters, at least 2 letters.</string>
+    <string name="profile_error_terms">Accept the terms to continue.</string>
 </resources>

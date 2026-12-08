@@ -23,6 +23,8 @@ fun CustomerApp(languageController: LanguageController = koinInject()) {
             SessionGate(
                 appName = stringResource(Res.string.app_name_customer),
                 tagline = stringResource(Res.string.placeholder_customer_body),
+                // Customers give their name and accept the terms once, after the first sign-in.
+                requireProfile = true,
             ) { _, signOut ->
                 CustomerHomeScreen(onSignOut = signOut)
             }

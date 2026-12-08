@@ -29,21 +29,37 @@ class SessionViewModel(private val auth: AuthRepository) : ViewModel() {
     }
 }
 
+/** Which screen the session gate shows. */
+enum class GateScreen { Loading, SignIn, Profile, App }
+
+/**
+ * Picks the gate's screen for [session] (`null` while it is read). An app with [requireProfile] shows
+ * the first sign-in profile step until the backend has the name and terms acceptance.
+ */
+fun gateScreen(session: SessionState?, requireProfile: Boolean): GateScreen = when (session) {
+    null -> GateScreen.Loading
+    SessionState.SignedOut -> GateScreen.SignIn
+    is SessionState.SignedIn -> if (requireProfile && !session.profileComplete) GateScreen.Profile else GateScreen.App
+}
+
 /**
  * Shows sign-in while signed out and [content] while signed in, switching by itself when a session
- * starts or ends (including when the backend ends it). Blank while the stored session is read.
+ * starts or ends (including when the backend ends it). Blank while the stored session is read. With
+ * [requireProfile] (the customer app) the profile step comes between sign-in and [content].
  */
 @Composable
 fun SessionGate(
     appName: String,
     tagline: String,
+    requireProfile: Boolean = false,
     viewModel: SessionViewModel = koinViewModel(),
     content: @Composable (session: SessionState.SignedIn, signOut: () -> Unit) -> Unit,
 ) {
     val session by viewModel.session.collectAsStateWithLifecycle()
-    when (val current = session) {
-        null -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
-        SessionState.SignedOut -> SignInScreen(appName, tagline)
-        is SessionState.SignedIn -> content(current, viewModel::signOut)
+    when (gateScreen(session, requireProfile)) {
+        GateScreen.Loading -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
+        GateScreen.SignIn -> SignInScreen(appName, tagline)
+        GateScreen.Profile -> ProfileScreen()
+        GateScreen.App -> content(session as SessionState.SignedIn, viewModel::signOut)
     }
 }
