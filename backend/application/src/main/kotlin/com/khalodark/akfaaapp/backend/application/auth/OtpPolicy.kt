@@ -14,7 +14,7 @@ data class OtpPolicy(
     val maxSendsPerIpPerHour: Int,
     /** Sends allowed per hashed device ID per hour, across all phones. */
     val maxSendsPerDevicePerHour: Int,
-    val codeLength: Int = 6,
+    val codeLength: Int = DEFAULT_CODE_LENGTH,
     val codeTtl: Duration = 5.minutes,
     /** Wrong codes allowed on one challenge; the last one locks the phone. */
     val maxAttempts: Int = 5,
@@ -29,6 +29,9 @@ data class OtpPolicy(
     }
 
     companion object {
+        /** Sign-in codes are six digits (SECURITY.md §2). */
+        const val DEFAULT_CODE_LENGTH = 6
+
         /** Window of the hourly limits. */
         val HOUR: Duration = 1.hours
 

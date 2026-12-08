@@ -18,6 +18,7 @@ import com.khalodark.akfaaapp.backend.infrastructure.persistence.DatabaseSetting
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.Migrations
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
+import io.ktor.server.application.log
 import io.ktor.server.config.ApplicationConfig
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
@@ -50,6 +51,10 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
     installProblemDetails(onUnexpectedError = errorReporter::report)
     installJson()
     installAccessTokenAuthentication(tokens = get(), clock = get())
+    if (config.auth.otpDemoCode != null) {
+        // Loud on purpose: every account can be signed in to with the shared demo code (ADR-019).
+        log.warn("OTP demo mode is ON: sign-in codes are not random and no SMS is sent. Never use this with real users.")
+    }
 
     if (config.database.migrateOnStart) {
         get<Migrations>().migrate()

@@ -3,6 +3,7 @@ package com.khalodark.akfaaapp.backend.app
 import ch.qos.logback.classic.LoggerContext
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.OutputStreamAppender
+import com.khalodark.akfaaapp.backend.app.config.AuthConfig
 import com.khalodark.akfaaapp.backend.app.config.Environment
 import com.khalodark.akfaaapp.backend.infrastructure.logging.RedactingJsonEncoder
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.TestDatabase
@@ -103,6 +104,36 @@ class AuthIntegrationTest {
                 assertEquals(HttpStatusCode.Forbidden, response.status)
                 assertEquals("auth.app_not_allowed", response.json().string("code"))
             }
+        }
+
+    @Test
+    fun `in demo mode staging starts, signs in with the demo code and never logs it`() =
+        TestDatabase.create().use { database ->
+            val base = testAppConfig(database.settings, migrateOnStart = true)
+            val demo = base.copy(
+                environment = Environment.STAGING,
+                auth = AuthConfig(base.auth.otpPepper, base.auth.jwtKeys, 30, 10, otpDemoCode = "123456"),
+            )
+            val logs = captureLogs {
+                testApplication {
+                    application { module(demo) }
+
+                    val sent = client.post("/api/v1/auth/otp/request") {
+                        header("X-App", "customer")
+                        json("""{"phone":"0787654321","deviceId":"device-1"}""")
+                    }
+                    assertEquals(HttpStatusCode.OK, sent.status, sent.bodyAsText())
+                    val signedIn = client.post("/api/v1/auth/otp/verify") {
+                        header("X-App", "customer")
+                        json("""{"phone":"0787654321","code":"123456","deviceId":"device-1"}""")
+                    }
+                    assertEquals(HttpStatusCode.OK, signedIn.status, signedIn.bodyAsText())
+                    assertEquals(HttpStatusCode.NotFound, client.post("/dev/otp-inbox") { json("""{"phone":"0787654321"}""") }.status)
+                }
+            }
+
+            assertTrue("OTP demo mode is ON" in logs, logs)
+            assertFalse("123456" in logs, "leaked the demo code in:\n$logs")
         }
 
     @Test

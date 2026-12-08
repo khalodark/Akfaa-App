@@ -24,6 +24,7 @@ import com.khalodark.akfaaapp.backend.application.auth.SignIn
 import com.khalodark.akfaaapp.backend.application.auth.UserRepository
 import com.khalodark.akfaaapp.backend.application.auth.VerifyOtp
 import com.khalodark.akfaaapp.backend.infrastructure.auth.DevOtpSender
+import com.khalodark.akfaaapp.backend.infrastructure.auth.FixedOtpCodeGenerator
 import com.khalodark.akfaaapp.backend.infrastructure.auth.HmacOriginHasher
 import com.khalodark.akfaaapp.backend.infrastructure.auth.HmacOtpHasher
 import com.khalodark.akfaaapp.backend.infrastructure.auth.SecureRandomOtpCodeGenerator
@@ -87,15 +88,20 @@ private fun authModule(config: AppConfig) = module {
     single<SessionRepository> { ExposedSessionRepository(get()) }
     single<OtpHasher> { HmacOtpHasher(config.auth.otpPepper) }
     single<OriginHasher> { HmacOriginHasher(config.auth.otpPepper) }
-    single<OtpCodeGenerator> { SecureRandomOtpCodeGenerator(get<OtpPolicy>().codeLength) }
+    // Demo mode (ADR-019) swaps only where codes come from; hashing, expiry and limits stay the same.
+    single<OtpCodeGenerator> {
+        val length = get<OtpPolicy>().codeLength
+        config.auth.otpDemoCode?.let { FixedOtpCodeGenerator(it, length) } ?: SecureRandomOtpCodeGenerator(length)
+    }
     single<RefreshTokens> { SecureRefreshTokens() }
     single { JwtAccessTokens(config.auth.jwtKeys, get<SessionPolicy>().accessTokenTtl) } withOptions {
         bind<AccessTokenIssuer>()
     }
     single { DevOtpInbox() }
-    // No SMS provider is selected yet (open item), so only development can send codes, into the dev inbox.
+    // No SMS provider is plugged in yet (ADR-108), so codes go to the dev stand-in, which sends no SMS:
+    // in development, and in staging while demo mode is on. The provider's adapter replaces it here.
     single<OtpSender>(createdAtStart = true) {
-        if (config.environment != Environment.DEVELOPMENT) {
+        if (config.environment != Environment.DEVELOPMENT && config.auth.otpDemoCode == null) {
             throw InvalidConfigurationException(
                 "No SMS provider is integrated yet, so ${config.environment.name.lowercase()} cannot send sign-in codes.",
             )

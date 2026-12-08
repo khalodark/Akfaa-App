@@ -1,6 +1,7 @@
 package com.khalodark.akfaaapp.backend.app.config
 
 import com.khalodark.akfaaapp.backend.api.auth.JwtKeys
+import com.khalodark.akfaaapp.backend.application.auth.OtpPolicy
 import io.ktor.server.config.ApplicationConfig
 import java.security.Signature
 import kotlin.io.encoding.Base64
@@ -61,11 +62,13 @@ class AuthConfig(
     val jwtKeys: JwtKeys,
     val maxOtpSendsPerIpPerHour: Int,
     val maxOtpSendsPerDevicePerHour: Int,
+    /** Demo mode (ADR-019): when set, every sign-in code is this one and no SMS is sent. Never in production. */
+    val otpDemoCode: String? = null,
 ) {
     /** Never prints the pepper or the private key. */
     override fun toString(): String =
         "AuthConfig(otpPepper=***, jwtKeyId=${jwtKeys.keyId}, maxOtpSendsPerIpPerHour=$maxOtpSendsPerIpPerHour, " +
-            "maxOtpSendsPerDevicePerHour=$maxOtpSendsPerDevicePerHour)"
+            "maxOtpSendsPerDevicePerHour=$maxOtpSendsPerDevicePerHour, otpDemoMode=${otpDemoCode != null})"
 
     companion object {
         /** Minimum pepper length: 256 bits, the HMAC-SHA256 block of security. */
@@ -73,6 +76,12 @@ class AuthConfig(
 
         /** A fixed pepper for local development only; deployments must set OTP_PEPPER. */
         val DEVELOPMENT_PEPPER: ByteArray = "akfaa-development-only-otp-pepper!".encodeToByteArray()
+
+        /** The demo code development uses unless `OTP_DEMO_CODE=off` (ADR-019). */
+        const val DEVELOPMENT_DEMO_CODE = "123456"
+
+        /** `OTP_DEMO_CODE` value that turns demo mode off. */
+        const val DEMO_CODE_OFF = "off"
     }
 }
 
@@ -135,7 +144,26 @@ data class AppConfig(
                 jwtKeys = jwtKeys,
                 maxOtpSendsPerIpPerHour = akfaa.int("auth.otp.maxSendsPerIpPerHour"),
                 maxOtpSendsPerDevicePerHour = akfaa.int("auth.otp.maxSendsPerDevicePerHour"),
+                otpDemoCode = demoCode(akfaa, environment),
             )
+        }
+
+        /** Demo mode: on by default in development, opt-in in staging, refused in production (ADR-019). */
+        private fun demoCode(akfaa: ApplicationConfig, environment: Environment): String? {
+            val configured = akfaa.optionalString("auth.otp.demoCode")
+            val code = when {
+                configured == AuthConfig.DEMO_CODE_OFF -> null
+                configured != null -> configured
+                environment == Environment.DEVELOPMENT -> AuthConfig.DEVELOPMENT_DEMO_CODE
+                else -> null
+            } ?: return null
+            if (environment == Environment.PRODUCTION) {
+                throw InvalidConfigurationException("OTP_DEMO_CODE must not be set in production.")
+            }
+            if (code.length != DEMO_CODE_LENGTH || !code.all { it in '0'..'9' }) {
+                throw InvalidConfigurationException("OTP_DEMO_CODE must be $DEMO_CODE_LENGTH digits, or \"off\".")
+            }
+            return code
         }
 
         private fun decodePepper(value: String): ByteArray {
@@ -170,6 +198,9 @@ data class AppConfig(
             InvalidConfigurationException("$name must be set in ${environment.name.lowercase()}.")
 
         private const val KEY_CHECK_ALGORITHM = "SHA256withECDSA"
+
+        /** Demo codes have the policy's length, so the client and verification need no change. */
+        private const val DEMO_CODE_LENGTH = OtpPolicy.DEFAULT_CODE_LENGTH
 
         private fun databaseConfig(akfaa: ApplicationConfig, environment: Environment): DatabaseConfig {
             val password = akfaa.optionalString("database.password")

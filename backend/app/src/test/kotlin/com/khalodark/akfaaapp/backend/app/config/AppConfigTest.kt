@@ -175,6 +175,33 @@ class AppConfigTest {
     }
 
     @Test
+    fun `development signs in with the demo code 123456 unless it is turned off`() {
+        assertEquals("123456", AppConfig.from(config()).auth.otpDemoCode)
+        assertNull(AppConfig.from(config("akfaa.auth.otp.demoCode" to "off")).auth.otpDemoCode)
+    }
+
+    @Test
+    fun `staging uses demo mode only when OTP_DEMO_CODE is set`() {
+        assertNull(AppConfig.from(deployed("staging")).auth.otpDemoCode)
+        assertEquals("123456", AppConfig.from(deployed("staging", "akfaa.auth.otp.demoCode" to "123456")).auth.otpDemoCode)
+    }
+
+    @Test
+    fun `production refuses to start in demo mode`() {
+        assertFailsWith<InvalidConfigurationException> {
+            AppConfig.from(deployed("production", "akfaa.auth.otp.demoCode" to "123456"))
+        }
+        assertNull(AppConfig.from(deployed("production")).auth.otpDemoCode)
+    }
+
+    @Test
+    fun `a demo code that is not six digits is rejected`() {
+        listOf("1234", "12345a", "1234567").forEach { code ->
+            assertFailsWith<InvalidConfigurationException>(code) { AppConfig.from(config("akfaa.auth.otp.demoCode" to code)) }
+        }
+    }
+
+    @Test
     fun `the migrate command needs only the database settings`() {
         val database = AppConfig.migrationDatabase(
             config("akfaa.environment" to "staging", "akfaa.database.password" to "from-ci"),
