@@ -10,7 +10,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The signed-in session as the app keeps it: both tokens and who they belong to. */
+/**
+ * The signed-in session as the app keeps it: both tokens and who they belong to. [profileComplete]
+ * mirrors the server's flag (false until the profile step); sessions stored before it existed read false.
+ */
 @Serializable
 data class StoredSession(
     val accessToken: String,
@@ -20,6 +23,7 @@ data class StoredSession(
     val userId: String,
     val app: String,
     val roles: List<String>,
+    val profileComplete: Boolean = false,
 )
 
 /**

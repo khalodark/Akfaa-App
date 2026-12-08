@@ -112,6 +112,7 @@ fun SessionTokensResponse.toStoredSession() = StoredSession(
     userId = user.id,
     app = user.app,
     roles = user.roles,
+    profileComplete = user.profileComplete,
 )
 
 /** Reads RFC 9457 problem details; anything else becomes [ApiProblem.UNKNOWN_CODE] with the status. */

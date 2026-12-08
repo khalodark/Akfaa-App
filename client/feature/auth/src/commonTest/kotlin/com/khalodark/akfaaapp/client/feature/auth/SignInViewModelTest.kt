@@ -232,7 +232,7 @@ class SignInViewModelTest {
         viewModel.onEvent(SignInEvent.Verify)
         runCurrent()
 
-        repository.session.value = SessionState.SignedIn("u-1", "CUSTOMER", listOf("CUSTOMER"))
+        repository.session.value = SessionState.SignedIn("u-1", "CUSTOMER", listOf("CUSTOMER"), profileComplete = true)
         runCurrent()
 
         assertEquals(SignInUiState(), viewModel.uiState.value)

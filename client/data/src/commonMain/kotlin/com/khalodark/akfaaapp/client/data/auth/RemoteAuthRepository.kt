@@ -13,6 +13,9 @@ import com.khalodark.akfaaapp.shared.apicontract.auth.SessionTokensResponse
 import com.khalodark.akfaaapp.shared.domain.identity.PhoneNumber
 import io.ktor.client.call.body
 import io.ktor.client.request.post
+import com.khalodark.akfaaapp.shared.apicontract.auth.ProfileBody
+import com.khalodark.akfaaapp.shared.apicontract.auth.MeResponse
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -31,7 +34,7 @@ class RemoteAuthRepository(
 ) : AuthRepository {
 
     override val session: Flow<SessionState> = sessions.changes.map { stored ->
-        if (stored == null) SessionState.SignedOut else SessionState.SignedIn(stored.userId, stored.app, stored.roles)
+        if (stored == null) SessionState.SignedOut else SessionState.SignedIn(stored.userId, stored.app, stored.roles, stored.profileComplete)
     }
 
     override suspend fun requestCode(phone: PhoneNumber): CodeRequest = try {
@@ -54,6 +57,19 @@ class RemoteAuthRepository(
         CodeVerification.SignedIn
     } catch (failure: Exception) {
         CodeVerification.Failed(failure.toAuthError())
+    }
+
+    override suspend fun completeProfile(name: String, acceptTerms: Boolean): ProfileUpdate = try {
+        val me = api.http.put("api/v1/me/profile") {
+            contentType(ContentType.Application.Json)
+            setBody(ProfileBody(name, acceptTerms))
+        }.body<MeResponse>()
+        sessions.current()?.let { sessions.save(it.copy(profileComplete = me.profileComplete)) }
+        ProfileUpdate.Saved
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        ProfileUpdate.Failed(failure.toProfileError())
     }
 
     override suspend fun signOut() {
@@ -84,6 +100,14 @@ private fun Exception.toAuthError(): AuthError {
     if (this is CancellationException) throw this
     val problem = (this as? ApiProblemException)?.problem ?: return AuthError.NoConnection
     return problem.toAuthError()
+}
+
+/** Maps a failed profile call to a [ProfileError]. */
+private fun Exception.toProfileError(): ProfileError = when ((this as? ApiProblemException)?.problem?.code) {
+    null -> ProfileError.NoConnection
+    "profile.name_invalid" -> ProfileError.NameInvalid
+    "profile.terms_required" -> ProfileError.TermsRequired
+    else -> ProfileError.Unexpected
 }
 
 private fun ApiProblem.toAuthError(): AuthError = when (code) {

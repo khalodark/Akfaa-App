@@ -12,6 +12,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
@@ -45,7 +46,7 @@ class RemoteAuthRepositoryTest {
     )
 
     private val tokens =
-        """{"accessToken":"access-1","accessTokenExpiresAt":"2026-12-08T09:15:00Z","refreshToken":"refresh-1","refreshTokenExpiresAt":"2027-01-07T09:00:00Z","user":{"id":"u-1","app":"CUSTOMER","roles":["CUSTOMER"]}}"""
+        """{"accessToken":"access-1","accessTokenExpiresAt":"2026-12-08T09:15:00Z","refreshToken":"refresh-1","refreshTokenExpiresAt":"2027-01-07T09:00:00Z","user":{"id":"u-1","app":"CUSTOMER","roles":["CUSTOMER"],"profileComplete":false}}"""
 
     private fun HttpRequestData.bodyText() = (body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
 
@@ -84,7 +85,7 @@ class RemoteAuthRepositoryTest {
 
         assertEquals(CodeVerification.SignedIn, result)
         assertEquals("refresh-1", sessions.current()?.refreshToken)
-        assertEquals(SessionState.SignedIn(userId = "u-1", app = "CUSTOMER", roles = listOf("CUSTOMER")), repository.session.first())
+        assertEquals(SessionState.SignedIn(userId = "u-1", app = "CUSTOMER", roles = listOf("CUSTOMER"), profileComplete = false), repository.session.first())
     }
 
     @Test
@@ -122,5 +123,47 @@ class RemoteAuthRepositoryTest {
         assertNull(sessions.current())
         assertEquals(SessionState.SignedOut, repository.session.first())
         assertEquals("Bearer access-1", seen.single().headers[HttpHeaders.Authorization])
+    }
+
+    @Test
+    fun `completing the profile sends the name and terms and marks the session complete`() = runTest {
+        val repository = repository { request ->
+            if (request.url.toString().endsWith("/me/profile")) {
+                json("""{"id":"u-1","phone":"+962791234567","app":"CUSTOMER","roles":["CUSTOMER"],"displayName":"Ahmad Saleh","profileComplete":true}""")
+            } else {
+                json(tokens)
+            }
+        }
+        repository.verifyCode(phone, "123456")
+
+        val result = repository.completeProfile("Ahmad Saleh", acceptTerms = true)
+
+        assertEquals(ProfileUpdate.Saved, result)
+        val request = seen.last()
+        assertEquals(HttpMethod.Put, request.method)
+        assertEquals("Bearer access-1", request.headers[HttpHeaders.Authorization])
+        assertEquals("""{"displayName":"Ahmad Saleh","acceptTerms":true}""", request.bodyText())
+        assertEquals(true, (repository.session.first() as SessionState.SignedIn).profileComplete)
+    }
+
+    @Test
+    fun `profile problems become profile errors`() = runTest {
+        val cases = mapOf(
+            "profile.name_invalid" to ProfileError.NameInvalid,
+            "profile.terms_required" to ProfileError.TermsRequired,
+            "internal.unexpected" to ProfileError.Unexpected,
+        )
+        cases.forEach { (code, expected) ->
+            val repository = repository { request ->
+                if (request.url.toString().endsWith("/me/profile")) problem(code, HttpStatusCode.UnprocessableEntity) else json(tokens)
+            }
+            repository.verifyCode(phone, "123456")
+            assertEquals(ProfileUpdate.Failed(expected), repository.completeProfile("x", acceptTerms = true), code)
+        }
+        val offline = repository { request ->
+            if (request.url.toString().endsWith("/me/profile")) throw kotlinx.io.IOException("offline") else json(tokens)
+        }
+        offline.verifyCode(phone, "123456")
+        assertEquals(ProfileUpdate.Failed(ProfileError.NoConnection), offline.completeProfile("Ahmad", acceptTerms = true))
     }
 }

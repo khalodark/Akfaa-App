@@ -38,7 +38,7 @@ class ApiClientTest {
     )
 
     private fun refreshed(n: Int) =
-        """{"accessToken":"access-$n","accessTokenExpiresAt":"2026-12-08T09:30:00Z","refreshToken":"refresh-$n","refreshTokenExpiresAt":"2027-01-07T09:15:00Z","user":{"id":"u-1","app":"CUSTOMER","roles":["CUSTOMER"]}}"""
+        """{"accessToken":"access-$n","accessTokenExpiresAt":"2026-12-08T09:30:00Z","refreshToken":"refresh-$n","refreshTokenExpiresAt":"2027-01-07T09:15:00Z","user":{"id":"u-1","app":"CUSTOMER","roles":["CUSTOMER"],"profileComplete":true}}"""
 
     @Test
     fun `requests go to the base URL with the app header and the stored access token`() = runTest {
@@ -71,6 +71,8 @@ class ApiClientTest {
 
         assertEquals("""{"ok":true}""", response.bodyAsText())
         assertEquals("refresh-2", sessions.current()?.refreshToken)
+        // The server's answer wins: the profile step done on another device shows up here after a refresh.
+        assertEquals(true, sessions.current()?.profileComplete)
         assertEquals(1, seen.count { it.url.encodedPath.endsWith("/auth/token/refresh") })
     }
 

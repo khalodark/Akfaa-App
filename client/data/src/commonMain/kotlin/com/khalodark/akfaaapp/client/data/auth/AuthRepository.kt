@@ -9,8 +9,11 @@ sealed interface SessionState {
     /** No session on this device: show sign-in. */
     data object SignedOut : SessionState
 
-    /** Signed in to this app with these [roles] (`CUSTOMER`, `PROVIDER_OWNER`, …). */
-    data class SignedIn(val userId: String, val app: String, val roles: List<String>) : SessionState
+    /**
+     * Signed in to this app with these [roles] (`CUSTOMER`, `PROVIDER_OWNER`, …). [profileComplete] is
+     * false until the first-sign-in profile step (name + terms) is done.
+     */
+    data class SignedIn(val userId: String, val app: String, val roles: List<String>, val profileComplete: Boolean) : SessionState
 }
 
 /** Why a sign-in step failed, in terms the screens can explain. */
@@ -67,6 +70,30 @@ sealed interface CodeVerification {
     data class Failed(val error: AuthError) : CodeVerification
 }
 
+/** Why the profile step was not saved. The backend validates; the screen only explains. */
+sealed interface ProfileError {
+    /** The name needs 2 to 60 characters with at least 2 letters. */
+    data object NameInvalid : ProfileError
+
+    /** The terms were not accepted. */
+    data object TermsRequired : ProfileError
+
+    /** The backend could not be reached. */
+    data object NoConnection : ProfileError
+
+    /** Anything else; try again later. */
+    data object Unexpected : ProfileError
+}
+
+/** Result of saving the profile step. */
+sealed interface ProfileUpdate {
+    /** Saved; the session now has a complete profile. */
+    data object Saved : ProfileUpdate
+
+    /** Not saved, because of [error]. */
+    data class Failed(val error: ProfileError) : ProfileUpdate
+}
+
 /** Phone and one-time-code sign-in for one app (API.md §2, Auth). The backend decides everything. */
 interface AuthRepository {
     /** The session state now and after every change, including a session the backend ended. */
@@ -77,6 +104,9 @@ interface AuthRepository {
 
     /** Checks [code] for [phone] and, when it is right, stores the new session. */
     suspend fun verifyCode(phone: PhoneNumber, code: String): CodeVerification
+
+    /** Saves the first-sign-in profile step; on success [session] reports the profile complete. */
+    suspend fun completeProfile(name: String, acceptTerms: Boolean): ProfileUpdate
 
     /** Ends the session on the backend when it can be reached, and always wipes the tokens here. */
     suspend fun signOut()
