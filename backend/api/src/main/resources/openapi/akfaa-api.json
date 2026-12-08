@@ -92,12 +92,25 @@
               "request.idempotency_key_invalid",
               "request.idempotency_key_reused",
               "request.idempotency_in_progress",
+              "auth.phone_invalid",
+              "auth.otp_too_soon",
+              "auth.otp_rate_limited",
+              "auth.otp_locked",
+              "auth.otp_wrong",
+              "auth.otp_expired",
+              "auth.otp_not_found",
+              "auth.app_not_allowed",
+              "auth.refresh_invalid",
+              "auth.unauthenticated",
+              "account.blocked",
               "service.unavailable",
               "internal.unexpected"
             ]
           },
           "detail": { "type": "string", "description": "Explanation for developers. Never shown to users." },
-          "requestId": { "type": "string", "description": "The request's X-Request-Id, for support." }
+          "requestId": { "type": "string", "description": "The request's X-Request-Id, for support." },
+          "retryAt": { "type": "string", "format": "date-time", "description": "When the request may be retried (rate limits and lockouts). Also sent as Retry-After in seconds." },
+          "attemptsLeft": { "type": "integer", "description": "Wrong-code attempts left before the code locks (auth.otp_wrong)." }
         },
         "required": ["type", "title", "status", "code"]
       },

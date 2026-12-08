@@ -42,3 +42,9 @@ interface OtpHasher {
     /** Whether [code] matches [hash], compared in constant time. */
     fun matches(phone: PhoneNumber, code: String, hash: String): Boolean
 }
+
+/** Port: keyed hash of a client IP or device ID, so rate limits work without storing either. */
+fun interface OriginHasher {
+    /** A stable, non-reversible stand-in for [value]. */
+    fun hash(value: String): String
+}

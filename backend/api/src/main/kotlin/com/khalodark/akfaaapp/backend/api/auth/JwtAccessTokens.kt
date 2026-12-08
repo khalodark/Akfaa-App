@@ -1,9 +1,10 @@
 package com.khalodark.akfaaapp.backend.api.auth
 
 import com.auth0.jwt.JWT
+import com.auth0.jwt.JWTVerifier.BaseVerification
 import com.auth0.jwt.JWTVerifier
 import com.auth0.jwt.algorithms.Algorithm
-import com.auth0.jwt.interfaces.DecodedJWT
+import com.auth0.jwt.interfaces.Payload
 import com.khalodark.akfaaapp.backend.application.auth.AccessToken
 import com.khalodark.akfaaapp.backend.application.auth.AccessTokenIssuer
 import com.khalodark.akfaaapp.backend.application.auth.ClientApp
@@ -43,11 +44,8 @@ class JwtAccessTokens(private val keys: JwtKeys, private val ttl: Duration) : Ac
     fun verify(token: String, now: Instant): Principal? =
         runCatching { verifierAt(now).verify(token) }.getOrNull()?.let(::principalOf)
 
-    /** The verifier for Ktor's JWT plugin, on the real clock. */
-    val verifier: JWTVerifier = JWT.require(algorithm).withIssuer(ISSUER).acceptLeeway(0).build()
-
     /** Maps verified claims back to a [Principal]; null when a claim is missing or unknown. */
-    fun principalOf(jwt: DecodedJWT): Principal? = runCatching {
+    fun principalOf(jwt: Payload): Principal? = runCatching {
         Principal(
             userId = Uuid.parse(jwt.subject),
             sessionId = Uuid.parse(jwt.getClaim(SESSION_CLAIM).asString()),
@@ -56,8 +54,9 @@ class JwtAccessTokens(private val keys: JwtKeys, private val ttl: Duration) : Ac
         )
     }.getOrNull()
 
-    private fun verifierAt(now: Instant): JWTVerifier =
-        (JWT.require(algorithm).withIssuer(ISSUER).acceptLeeway(0) as com.auth0.jwt.JWTVerifier.BaseVerification)
+    /** A verifier that checks signature, issuer and expiry as of [now] (the app's clock, not the JVM's). */
+    fun verifierAt(now: Instant): JWTVerifier =
+        (JWT.require(algorithm).withIssuer(ISSUER).acceptLeeway(0) as BaseVerification)
             .build(Clock.fixed(now.toJavaInstant(), ZoneOffset.UTC))
 
     private companion object {
