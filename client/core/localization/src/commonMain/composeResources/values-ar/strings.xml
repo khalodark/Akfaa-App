@@ -9,6 +9,8 @@
     <string name="language_english">English</string>
     <string name="language_arabic">العربية</string>
 
+    <string name="sign_out">تسجيل الخروج</string>
+
     <string name="placeholder_title">قريباً</string>
     <string name="placeholder_customer_body">احجز فنيي صيانة منزلية موثوقين بالقرب منك.</string>
     <string name="placeholder_provider_body">استقبل طلبات الصيانة المنزلية وأدِرها.</string>

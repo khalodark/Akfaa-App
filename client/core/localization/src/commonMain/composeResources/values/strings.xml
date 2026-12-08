@@ -10,6 +10,9 @@
     <string name="language_english">English</string>
     <string name="language_arabic">العربية</string>
 
+    <!-- Session -->
+    <string name="sign_out">Sign out</string>
+
     <!-- Phase 1 placeholder screen -->
     <string name="placeholder_title">Coming soon</string>
     <string name="placeholder_customer_body">Book trusted home maintenance technicians near you.</string>

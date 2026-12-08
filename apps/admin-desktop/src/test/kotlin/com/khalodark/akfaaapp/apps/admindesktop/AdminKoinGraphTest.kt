@@ -1,15 +1,18 @@
 package com.khalodark.akfaaapp.apps.admindesktop
 
 import com.khalodark.akfaaapp.client.core.localization.LanguageController
+import com.khalodark.akfaaapp.client.core.network.ApiConfig
+import com.khalodark.akfaaapp.client.core.platform.AppDirectories
+import com.khalodark.akfaaapp.client.data.auth.AuthRepository
+import io.ktor.client.engine.HttpClientEngine
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertNotNull
+import kotlinx.coroutines.CoroutineScope
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
-import com.khalodark.akfaaapp.client.core.platform.AppDirectories
-import kotlinx.coroutines.CoroutineScope
-import java.nio.file.Files
-import kotlin.test.Test
-import kotlin.test.assertNotNull
 
 @OptIn(KoinExperimentalAPI::class)
 class AdminKoinGraphTest {
@@ -22,16 +25,18 @@ class AdminKoinGraphTest {
     @Test
     fun `every definition in the admin app graph has its dependencies`() {
         module { includes(adminAppModules) }.verify(
-            // Scopes are created inside the definitions, not taken from the graph.
-            extraTypes = listOf(CoroutineScope::class),
+            // Created inside the definitions, not taken from the graph: coroutine scopes, the API
+            // address, the platform HTTP engine and the sign-in ViewModel's clock.
+            extraTypes = listOf(CoroutineScope::class, ApiConfig::class, HttpClientEngine::class, Function0::class),
         )
     }
 
     @Test
-    fun `the admin app graph starts and resolves the language controller`() {
+    fun `the admin app graph starts and resolves the language controller and sign-in`() {
         val app = koinApplication { modules(adminAppModules + temporaryDirectories) }
 
         assertNotNull(app.koin.getOrNull<LanguageController>())
+        assertNotNull(app.koin.getOrNull<AuthRepository>())
         app.close()
     }
 }

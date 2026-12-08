@@ -17,6 +17,9 @@ kotlin {
         commonMain.dependencies {
             api(projects.client.provider)
             implementation(projects.client.core.platform)
+            implementation(projects.client.core.network)
+            implementation(projects.client.data)
+            implementation(projects.client.feature.auth)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)

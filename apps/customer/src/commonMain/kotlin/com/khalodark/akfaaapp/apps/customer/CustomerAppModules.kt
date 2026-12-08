@@ -1,8 +1,13 @@
 package com.khalodark.akfaaapp.apps.customer
 
 import com.khalodark.akfaaapp.client.core.localization.localizationModule
+import com.khalodark.akfaaapp.client.core.network.ApiConfig
+import com.khalodark.akfaaapp.client.core.network.developmentApiBaseUrl
+import com.khalodark.akfaaapp.client.core.network.networkModule
 import com.khalodark.akfaaapp.client.core.platform.platformModule
 import com.khalodark.akfaaapp.client.customer.customerModule
+import com.khalodark.akfaaapp.client.data.auth.authDataModule
+import com.khalodark.akfaaapp.client.feature.auth.authFeatureModule
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -14,6 +19,9 @@ const val CUSTOMER_APP_ID = "com.khalodark.akfaaapp.customer"
 /** The Customer app's Koin graph. Verified by CustomerKoinGraphTest. */
 val customerAppModules: List<Module> = listOf(
     platformModule(CUSTOMER_APP_ID),
+    networkModule(ApiConfig(baseUrl = developmentApiBaseUrl(), app = "customer")),
+    authDataModule,
+    authFeatureModule,
     localizationModule,
     customerModule,
 )
