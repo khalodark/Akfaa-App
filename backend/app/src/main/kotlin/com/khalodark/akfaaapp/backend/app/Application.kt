@@ -6,6 +6,7 @@ import com.khalodark.akfaaapp.backend.api.http.installJson
 import com.khalodark.akfaaapp.backend.api.http.installProblemDetails
 import com.khalodark.akfaaapp.backend.api.http.installRequestIds
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
+import com.khalodark.akfaaapp.backend.app.config.DatabaseConfig
 import com.khalodark.akfaaapp.backend.application.errors.ErrorReporter
 import com.khalodark.akfaaapp.backend.application.scheduling.Scheduler
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DataSources
@@ -27,11 +28,12 @@ import kotlin.time.Duration.Companion.seconds
  * run it as a one-off step before the new version takes traffic (docs/CI_CD.md).
  */
 fun main(args: Array<String>) {
-    val config = AppConfig.from(ApplicationConfig("application.conf"))
+    val source = ApplicationConfig("application.conf")
     if (args.firstOrNull() == "migrate") {
-        migrate(config)
+        migrate(AppConfig.migrationDatabase(source))
         return
     }
+    val config = AppConfig.from(source)
     embeddedServer(Netty, port = config.http.port) { module(config) }.start(wait = true)
 }
 
@@ -58,8 +60,8 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
     }
 }
 
-private fun migrate(config: AppConfig) {
-    val settings = with(config.database) { DatabaseSettings(url, user, password, maxPoolSize) }
+private fun migrate(database: DatabaseConfig) {
+    val settings = with(database) { DatabaseSettings(url, user, password, maxPoolSize) }
     DataSources.create(settings).use { dataSource ->
         val applied = Migrations(dataSource).migrate()
         println("Applied $applied migration(s).")

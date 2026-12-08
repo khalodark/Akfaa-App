@@ -1,6 +1,8 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.auth.JwtKeys
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
+import com.khalodark.akfaaapp.backend.app.config.AuthConfig
 import com.khalodark.akfaaapp.backend.app.config.DatabaseConfig
 import com.khalodark.akfaaapp.backend.app.config.Environment
 import com.khalodark.akfaaapp.backend.app.config.HttpConfig
@@ -21,4 +23,5 @@ fun testAppConfig(
     database = DatabaseConfig(database.url, database.user, database.password, database.maxPoolSize, migrateOnStart),
     sentry = SentryConfig(dsn = null),
     scheduler = SchedulerConfig(enabled = schedulerEnabled, intervalSeconds = schedulerIntervalSeconds),
+    auth = AuthConfig(AuthConfig.DEVELOPMENT_PEPPER, JwtKeys.generate("test"), maxOtpSendsPerIpPerHour = 30, maxOtpSendsPerDevicePerHour = 10),
 )

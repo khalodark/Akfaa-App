@@ -1,5 +1,6 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.app.config.AuthConfig
 import com.khalodark.akfaaapp.backend.app.config.DatabaseConfig
 import com.khalodark.akfaaapp.backend.app.config.Environment
 import com.khalodark.akfaaapp.backend.app.config.HttpConfig
@@ -22,6 +23,7 @@ class BackendModulesTest {
         // none of these are single definitions in the graph.
         val configTypes = listOf(
             Environment::class, HttpConfig::class, DatabaseConfig::class, SentryConfig::class, SchedulerConfig::class,
+            AuthConfig::class,
             HikariConfig::class,
         )
 
