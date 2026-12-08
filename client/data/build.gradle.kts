@@ -11,5 +11,9 @@ kotlin {
             implementation(projects.client.core.sync)
             implementation(projects.client.core.platform)
         }
+        commonTest.dependencies {
+            implementation(libs.ktor.client.mock)
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
 }
