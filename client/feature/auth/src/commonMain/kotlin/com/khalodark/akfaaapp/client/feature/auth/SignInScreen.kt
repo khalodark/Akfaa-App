@@ -22,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -42,6 +44,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,7 +145,9 @@ private fun ColumnScope.PhoneStep(
     Text(stringResource(Res.string.auth_welcome, appName), style = MaterialTheme.typography.headlineLarge)
     Text(tagline, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(AkfaaSpacing.sm))
-    // Phone numbers read left to right in Arabic too, so the code box stays before the number.
+    // Phone numbers read left to right in Arabic too, so the code box stays before the number;
+    // the hint under the field is a sentence, so it keeps the screen's direction.
+    val screenDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(horizontalArrangement = Arrangement.spacedBy(AkfaaSpacing.sm)) {
             OutlinedTextField(
@@ -158,7 +163,14 @@ private fun ColumnScope.PhoneStep(
                 onValueChange = { onEvent(SignInEvent.PhoneChanged(it)) },
                 label = { Text(stringResource(Res.string.auth_phone_label)) },
                 placeholder = { Text(stringResource(Res.string.auth_phone_placeholder)) },
-                supportingText = { Text(state.phoneError?.let { phoneErrorText(it) } ?: stringResource(Res.string.auth_phone_supporting)) },
+                supportingText = {
+                    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides screenDirection) {
+                        Text(
+                            state.phoneError?.let { phoneErrorText(it) } ?: stringResource(Res.string.auth_phone_supporting),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                },
                 isError = state.phoneError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
@@ -222,6 +234,9 @@ private fun ColumnScope.CodeStep(state: SignInUiState, onEvent: (SignInEvent) ->
 private fun CodeInput(code: String, onChange: (String) -> Unit, onDone: () -> Unit) {
     val description = stringResource(Res.string.auth_code_input)
     val field = rememberTextFieldState(code)
+    // Open the keyboard as soon as the code step shows; the code is the only thing to type here.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
     val latestCode by rememberUpdatedState(code)
     val latestOnChange by rememberUpdatedState(onChange)
     // The ViewModel owns the code (it filters digits and clears wrong codes); mirror it both ways.
@@ -238,7 +253,7 @@ private fun CodeInput(code: String, onChange: (String) -> Unit, onDone: () -> Un
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             onKeyboardAction = { onDone() },
-            modifier = Modifier.fillMaxWidth().testTag(SignInTags.CODE_INPUT).semantics { contentDescription = description },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag(SignInTags.CODE_INPUT).semantics { contentDescription = description },
             decorator = { innerTextField ->
                 Box {
                     Box(Modifier.alpha(0f)) { innerTextField() }

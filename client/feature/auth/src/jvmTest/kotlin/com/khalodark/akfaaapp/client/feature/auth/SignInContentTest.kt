@@ -5,7 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -23,6 +27,7 @@ import com.khalodark.akfaaapp.client.core.localization.LocalizedAppEnvironment
 import com.khalodark.akfaaapp.client.data.auth.AuthError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class SignInContentTest {
@@ -132,5 +137,35 @@ class SignInContentTest {
 
         onNodeWithTag(SignInTags.CODE_INPUT)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("482913")))
+    }
+
+    @Test
+    fun `the code step opens the keyboard on the code field`() = runComposeUiTest {
+        setContent {
+            LocalizedAppEnvironment(AppLanguage.English) {
+                SignInContent("Akfaa", "", SignInUiState(step = SignInStep.Code, sentTo = "+962 79 123 4567"), onEvent = {})
+            }
+        }
+        waitForIdle()
+
+        onNodeWithTag(SignInTags.CODE_INPUT).assertIsFocused()
+    }
+
+    @Test
+    fun `the Arabic hint under the phone field reads from the right`() = runComposeUiTest {
+        setContent {
+            LocalizedAppEnvironment(AppLanguage.Arabic) {
+                SignInContent("أكفاء", "", SignInUiState(), onEvent = {})
+            }
+        }
+
+        val node = onNodeWithText("يُستخدم للتحقق من حسابك", useUnmergedTree = true).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val layout = layouts.single()
+
+        // Right-aligned: the line ends at the right edge of a full-width hint.
+        assertEquals(layout.size.width.toFloat(), layout.getLineRight(0), absoluteTolerance = 1f)
+        assertTrue(layout.getLineLeft(0) > layout.size.width / 4f, "hint is left-aligned")
     }
 }

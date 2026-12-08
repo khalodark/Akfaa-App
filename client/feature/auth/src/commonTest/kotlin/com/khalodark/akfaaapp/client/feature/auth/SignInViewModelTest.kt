@@ -148,6 +148,39 @@ class SignInViewModelTest {
     }
 
     @Test
+    fun `typing the sixth digit verifies without tapping verify`() = runTest(dispatcher) {
+        repository.nextRequest = { sentFor(60) }
+        val viewModel = viewModel()
+        viewModel.onEvent(SignInEvent.PhoneChanged("0791234567"))
+        viewModel.onEvent(SignInEvent.SendCode)
+        runCurrent()
+
+        viewModel.onEvent(SignInEvent.CodeChanged("48291"))
+        runCurrent()
+        assertTrue(repository.verified.isEmpty())
+        viewModel.onEvent(SignInEvent.CodeChanged("482913"))
+        runCurrent()
+
+        assertEquals(listOf("482913"), repository.verified.map { it.second })
+    }
+
+    @Test
+    fun `the same six digits are sent once even if the field reports them again`() = runTest(dispatcher) {
+        repository.nextRequest = { sentFor(60) }
+        val viewModel = viewModel()
+        viewModel.onEvent(SignInEvent.PhoneChanged("0791234567"))
+        viewModel.onEvent(SignInEvent.SendCode)
+        runCurrent()
+
+        viewModel.onEvent(SignInEvent.CodeChanged("482913"))
+        viewModel.onEvent(SignInEvent.CodeChanged("482913"))
+        viewModel.onEvent(SignInEvent.Verify)
+        runCurrent()
+
+        assertEquals(1, repository.verified.size)
+    }
+
+    @Test
     fun `verify waits for all six digits`() = runTest(dispatcher) {
         val viewModel = viewModel()
         viewModel.onEvent(SignInEvent.CodeChanged("12345"))

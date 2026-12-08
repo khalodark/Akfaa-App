@@ -84,7 +84,7 @@ class SignInViewModel(
         when (event) {
             is SignInEvent.PhoneChanged -> state.update { it.copy(phoneInput = event.text, phoneError = null, error = null) }
             SignInEvent.SendCode -> sendCode()
-            is SignInEvent.CodeChanged -> state.update { it.copy(code = codeDigits(event.text), error = null) }
+            is SignInEvent.CodeChanged -> codeChanged(event.text)
             SignInEvent.Verify -> verify()
             SignInEvent.Resend -> if (state.value.canResend) phone?.let(::requestCode)
             SignInEvent.ChangeNumber -> {
@@ -128,6 +128,15 @@ class SignInViewModel(
             it.copy(step = SignInStep.Code, sentTo = phone.display(), busy = false, error = error, code = if (it.step == SignInStep.Code) it.code else "")
         }
         startCountdown(resendAt)
+    }
+
+    /** Keeps the typed digits; the sixth new digit verifies at once, so the keypad needs no Done key. */
+    private fun codeChanged(text: String) {
+        val before = state.value.code
+        val digits = codeDigits(text)
+        if (digits == before) return
+        state.update { it.copy(code = digits, error = null) }
+        if (digits.length == CODE_LENGTH) verify()
     }
 
     private fun verify() {
