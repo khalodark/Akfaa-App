@@ -14,6 +14,12 @@ class InMemoryUserRepository : UserRepository {
 
     override suspend fun findById(id: Uuid): User? = users.firstOrNull { it.id == id }
 
+    override suspend fun completeProfile(id: Uuid, displayName: String, termsAcceptedAt: Instant): User? {
+        val index = users.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return null
+        users[index] = users[index].copy(displayName = displayName, termsAcceptedAt = termsAcceptedAt)
+        return users[index]
+    }
+
     override suspend fun providerRole(userId: Uuid): Role? = providerRoles[userId]
 
     /** Test helper: changes a user's status. */

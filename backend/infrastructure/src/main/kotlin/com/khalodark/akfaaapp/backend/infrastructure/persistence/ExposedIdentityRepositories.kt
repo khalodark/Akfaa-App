@@ -28,11 +28,14 @@ import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
 import kotlin.uuid.Uuid
 
-/** Exposed mapping of the `users` columns sign-in needs (V001). */
+/** Exposed mapping of the `users` columns sign-in and the profile step need (V001, V007). */
 internal object UsersTable : Table("users") {
     val id = uuid("id")
     val phone = text("phone_e164")
     val status = text("status")
+    val displayName = text("display_name").nullable()
+    val termsAcceptedAt = timestampWithTimeZone("terms_accepted_at").nullable()
+    val updatedAt = timestampWithTimeZone("updated_at")
 
     override val primaryKey = PrimaryKey(id)
 }
@@ -77,6 +80,16 @@ class ExposedUserRepository(private val database: Database) : UserRepository {
         UsersTable.selectAll().where { UsersTable.id eq id }.singleOrNull()?.toUser()
     }
 
+    override suspend fun completeProfile(id: Uuid, displayName: String, termsAcceptedAt: Instant): User? =
+        suspendTransaction(db = database) {
+            val updated = UsersTable.update({ UsersTable.id eq id }) {
+                it[UsersTable.displayName] = displayName
+                it[UsersTable.termsAcceptedAt] = termsAcceptedAt.toOffsetDateTime()
+                it[updatedAt] = termsAcceptedAt.toOffsetDateTime()
+            }
+            if (updated == 0) null else UsersTable.selectAll().where { UsersTable.id eq id }.single().toUser()
+        }
+
     override suspend fun providerRole(userId: Uuid): Role? = suspendTransaction(db = database) {
         ProviderMembersTable.selectAll()
             .where { (ProviderMembersTable.userId eq userId) and (ProviderMembersTable.active eq true) }
@@ -88,6 +101,8 @@ class ExposedUserRepository(private val database: Database) : UserRepository {
         id = this[UsersTable.id],
         phone = requireNotNull(PhoneNumber.fromE164(this[UsersTable.phone])) { "Stored phone is not E.164" },
         status = UserStatus.valueOf(this[UsersTable.status]),
+        displayName = this[UsersTable.displayName],
+        termsAcceptedAt = this[UsersTable.termsAcceptedAt]?.toInstant()?.toKotlinInstant(),
     )
 }
 

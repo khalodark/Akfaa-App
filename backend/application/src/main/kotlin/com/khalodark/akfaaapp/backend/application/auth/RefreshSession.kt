@@ -5,8 +5,8 @@ import kotlin.uuid.Uuid
 
 /** Outcome of [RefreshSession]. */
 sealed interface RefreshResult {
-    /** The old refresh token is spent; the client stores the new [tokens]. */
-    data class Refreshed(val principal: Principal, val tokens: TokenPair) : RefreshResult
+    /** The old refresh token is spent; the client stores the new [tokens]. [profileComplete] as in sign-in. */
+    data class Refreshed(val principal: Principal, val tokens: TokenPair, val profileComplete: Boolean) : RefreshResult
 
     /** Unknown, expired, revoked or reused token: the client must sign in again. */
     data object Invalid : RefreshResult
@@ -55,7 +55,7 @@ class RefreshSession(
             sessions, refreshTokens, accessTokens, principal, session.deviceId, now, expiresAt,
             familyId = session.familyId, rotatedFrom = session.id,
         )
-        return RefreshResult.Refreshed(principal, tokens)
+        return RefreshResult.Refreshed(principal, tokens, user.profileComplete)
     }
 }
 

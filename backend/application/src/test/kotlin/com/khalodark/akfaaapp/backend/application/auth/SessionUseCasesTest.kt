@@ -56,6 +56,17 @@ class SessionUseCasesTest {
     }
 
     @Test
+    fun `sign-in and refresh say whether the profile step is still to do`() = runTest {
+        val first = signedIn()
+        assertEquals(false, first.profileComplete)
+
+        users.completeProfile(first.principal.userId, "Ahmad Saleh", start)
+
+        assertEquals(true, signedIn().profileComplete)
+        assertEquals(true, assertIs<RefreshResult.Refreshed>(refresh("refresh-2")).profileComplete)
+    }
+
+    @Test
     fun `signing in again reuses the same user`() = runTest {
         signedIn()
         signedIn()

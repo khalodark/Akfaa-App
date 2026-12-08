@@ -21,9 +21,12 @@ data class OtpVerifyBody(val phone: String, val code: String, val deviceId: Stri
 @Serializable
 data class RefreshBody(val refreshToken: String)
 
-/** The signed-in user as the session sees them. [roles] are `CUSTOMER`, `PROVIDER_OWNER`, …. */
+/**
+ * The signed-in user as the session sees them. [roles] are `CUSTOMER`, `PROVIDER_OWNER`, ….
+ * [profileComplete] is false until the first-sign-in profile step (name + terms) is done.
+ */
 @Serializable
-data class SessionUser(val id: String, val app: String, val roles: List<String>)
+data class SessionUser(val id: String, val app: String, val roles: List<String>, val profileComplete: Boolean)
 
 /** Answer of verify and refresh: the tokens to store securely, and who they belong to. */
 @Serializable
@@ -35,9 +38,20 @@ data class SessionTokensResponse(
     val user: SessionUser,
 )
 
-/** `GET /me`: the caller's account. [phone] is their own number, in E.164. */
+/** `GET /me`: the caller's account. [phone] is their own number, in E.164; [displayName] is null before the profile step. */
 @Serializable
-data class MeResponse(val id: String, val phone: String, val app: String, val roles: List<String>)
+data class MeResponse(
+    val id: String,
+    val phone: String,
+    val app: String,
+    val roles: List<String>,
+    val displayName: String?,
+    val profileComplete: Boolean,
+)
+
+/** `PUT /me/profile`: the first-sign-in profile step. [acceptTerms] must be true. */
+@Serializable
+data class ProfileBody(val displayName: String, val acceptTerms: Boolean)
 
 /** Development only, `POST /dev/otp-inbox`: which phone's last code to read. */
 @Serializable

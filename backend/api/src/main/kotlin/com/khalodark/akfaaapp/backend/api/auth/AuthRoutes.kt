@@ -5,6 +5,7 @@ import com.khalodark.akfaaapp.backend.api.http.ProblemException
 import com.khalodark.akfaaapp.backend.api.http.ProblemExtras
 import com.khalodark.akfaaapp.backend.api.http.respondProblem
 import com.khalodark.akfaaapp.backend.application.auth.ClientApp
+import com.khalodark.akfaaapp.backend.application.auth.CompleteProfile
 import com.khalodark.akfaaapp.backend.application.auth.DevOtpInbox
 import com.khalodark.akfaaapp.backend.application.auth.Logout
 import com.khalodark.akfaaapp.backend.application.auth.OriginHasher
@@ -12,12 +13,14 @@ import com.khalodark.akfaaapp.backend.application.auth.OtpOrigin
 import com.khalodark.akfaaapp.backend.application.auth.OtpRequestResult
 import com.khalodark.akfaaapp.backend.application.auth.OtpVerifyResult
 import com.khalodark.akfaaapp.backend.application.auth.Principal
+import com.khalodark.akfaaapp.backend.application.auth.ProfileResult
 import com.khalodark.akfaaapp.backend.application.auth.RefreshResult
 import com.khalodark.akfaaapp.backend.application.auth.RefreshSession
 import com.khalodark.akfaaapp.backend.application.auth.RequestOtp
 import com.khalodark.akfaaapp.backend.application.auth.SignIn
 import com.khalodark.akfaaapp.backend.application.auth.SignInResult
 import com.khalodark.akfaaapp.backend.application.auth.TokenPair
+import com.khalodark.akfaaapp.backend.application.auth.User
 import com.khalodark.akfaaapp.backend.application.auth.UserRepository
 import com.khalodark.akfaaapp.backend.application.auth.VerifyOtp
 import com.khalodark.akfaaapp.backend.application.time.Clock
@@ -27,6 +30,7 @@ import com.khalodark.akfaaapp.shared.apicontract.auth.MeResponse
 import com.khalodark.akfaaapp.shared.apicontract.auth.OtpRequestBody
 import com.khalodark.akfaaapp.shared.apicontract.auth.OtpRequestedResponse
 import com.khalodark.akfaaapp.shared.apicontract.auth.OtpVerifyBody
+import com.khalodark.akfaaapp.shared.apicontract.auth.ProfileBody
 import com.khalodark.akfaaapp.shared.apicontract.auth.RefreshBody
 import com.khalodark.akfaaapp.shared.apicontract.auth.SessionTokensResponse
 import com.khalodark.akfaaapp.shared.apicontract.auth.SessionUser
@@ -46,6 +50,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlin.math.max
 import kotlin.time.Instant
@@ -66,6 +71,7 @@ data class AuthEndpoints(
     val signIn: SignIn,
     val refresh: RefreshSession,
     val logout: Logout,
+    val completeProfile: CompleteProfile,
     val users: UserRepository,
     val originHasher: OriginHasher,
     val clock: Clock,
@@ -82,7 +88,7 @@ fun Application.installAccessTokenAuthentication(tokens: JwtAccessTokens, clock:
     }
 }
 
-/** `/api/v1/auth/…` and `/api/v1/me` (API.md §2, Auth). */
+/** `/api/v1/auth/…`, `/api/v1/me` and the profile step `/api/v1/me/profile` (API.md §2, Auth). */
 fun Route.authRoutes(endpoints: AuthEndpoints) {
     route("/api/v1") {
         route("/auth") {
@@ -118,7 +124,7 @@ fun Route.authRoutes(endpoints: AuthEndpoints) {
                     is OtpVerifyResult.Locked -> throw retryLater(ProblemCode.AUTH_OTP_LOCKED, verified.until, endpoints.clock)
                 }
                 when (val signedIn = endpoints.signIn(phone, app, deviceId)) {
-                    is SignInResult.SignedIn -> call.respond(signedIn.tokens.toResponse(signedIn.principal))
+                    is SignInResult.SignedIn -> call.respond(signedIn.tokens.toResponse(signedIn.principal, signedIn.profileComplete))
                     SignInResult.AccountBlocked -> throw ProblemException(ProblemCode.ACCOUNT_BLOCKED)
                     SignInResult.NotAllowed -> throw ProblemException(ProblemCode.AUTH_APP_NOT_ALLOWED)
                 }
@@ -127,7 +133,7 @@ fun Route.authRoutes(endpoints: AuthEndpoints) {
             post("/token/refresh") {
                 val body = call.receive<RefreshBody>()
                 when (val result = endpoints.refresh(body.refreshToken)) {
-                    is RefreshResult.Refreshed -> call.respond(result.tokens.toResponse(result.principal))
+                    is RefreshResult.Refreshed -> call.respond(result.tokens.toResponse(result.principal, result.profileComplete))
                     RefreshResult.Invalid -> throw ProblemException(ProblemCode.AUTH_REFRESH_INVALID)
                     RefreshResult.AccountBlocked -> throw ProblemException(ProblemCode.ACCOUNT_BLOCKED)
                 }
@@ -145,7 +151,18 @@ fun Route.authRoutes(endpoints: AuthEndpoints) {
             get("/me") {
                 val principal = call.requirePrincipal()
                 val user = endpoints.users.findById(principal.userId) ?: throw ProblemException(ProblemCode.AUTH_UNAUTHENTICATED)
-                call.respond(MeResponse(user.id.toString(), user.phone.e164, principal.app.name, principal.roles.map { it.name }.sorted()))
+                call.respond(user.toMe(principal))
+            }
+
+            put("/me/profile") {
+                val principal = call.requirePrincipal()
+                val body = call.receive<ProfileBody>()
+                when (val result = endpoints.completeProfile(principal.userId, body.displayName, body.acceptTerms)) {
+                    is ProfileResult.Completed -> call.respond(result.user.toMe(principal))
+                    ProfileResult.NameInvalid -> throw ProblemException(ProblemCode.PROFILE_NAME_INVALID)
+                    ProfileResult.TermsNotAccepted -> throw ProblemException(ProblemCode.PROFILE_TERMS_REQUIRED)
+                    ProfileResult.UserNotFound -> throw ProblemException(ProblemCode.AUTH_UNAUTHENTICATED)
+                }
             }
         }
     }
@@ -189,10 +206,20 @@ private fun retryLater(code: ProblemCode, retryAt: Instant, clock: Clock): Probl
 }
 
 /** The response of verify and refresh. */
-private fun TokenPair.toResponse(principal: Principal) = SessionTokensResponse(
+private fun TokenPair.toResponse(principal: Principal, profileComplete: Boolean) = SessionTokensResponse(
     accessToken = accessToken,
     accessTokenExpiresAt = accessTokenExpiresAt.toString(),
     refreshToken = refreshToken,
     refreshTokenExpiresAt = refreshTokenExpiresAt.toString(),
-    user = SessionUser(principal.userId.toString(), principal.app.name, principal.roles.map { it.name }.sorted()),
+    user = SessionUser(principal.userId.toString(), principal.app.name, principal.roles.map { it.name }.sorted(), profileComplete),
+)
+
+/** The `/me` body for [principal]'s session. */
+private fun User.toMe(principal: Principal) = MeResponse(
+    id = id.toString(),
+    phone = phone.e164,
+    app = principal.app.name,
+    roles = principal.roles.map { it.name }.sorted(),
+    displayName = displayName,
+    profileComplete = profileComplete,
 )

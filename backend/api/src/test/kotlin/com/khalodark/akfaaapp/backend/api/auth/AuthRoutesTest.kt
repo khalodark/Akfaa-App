@@ -27,6 +27,9 @@ import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import com.khalodark.akfaaapp.backend.application.auth.CompleteProfile
+import kotlinx.serialization.json.boolean
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -71,6 +74,7 @@ class AuthRoutesTest {
         signIn = SignIn(users, InMemoryAdminAllowlist(setOf(adminPhone)), sessions, refreshTokens, jwt, clock, sessionPolicy),
         refresh = RefreshSession(users, sessions, refreshTokens, jwt, clock, sessionPolicy),
         logout = Logout(sessions, clock),
+        completeProfile = CompleteProfile(users, clock),
         users = users,
         originHasher = { "h($it)" },
         clock = clock,
@@ -235,6 +239,39 @@ class AuthRoutesTest {
         val me = client.get("/api/v1/me") { bearerAuth(token) }
         assertEquals(HttpStatusCode.OK, me.status)
         assertEquals("+962791234567", me.json()["phone"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `the profile step saves the name and terms, and sign-in, refresh and me report it`() = authTest {
+        val signedIn = signIn()
+        assertEquals(false, signedIn["user"]!!.jsonObject["profileComplete"]!!.jsonPrimitive.boolean)
+        val token = signedIn["accessToken"]!!.jsonPrimitive.content
+
+        val saved = client.put("/api/v1/me/profile") {
+            bearerAuth(token)
+            json("""{"displayName":"  Ahmad  Saleh ","acceptTerms":true}""", app = null)
+        }
+
+        assertEquals(HttpStatusCode.OK, saved.status, saved.bodyAsText())
+        assertEquals("Ahmad Saleh", saved.json()["displayName"]!!.jsonPrimitive.content)
+        assertEquals(true, saved.json()["profileComplete"]!!.jsonPrimitive.boolean)
+        assertEquals(true, client.get("/api/v1/me") { bearerAuth(token) }.json()["profileComplete"]!!.jsonPrimitive.boolean)
+        val refreshed = client.post("/api/v1/auth/token/refresh") { json("""{"refreshToken":"refresh-1"}""", app = null) }
+        assertEquals(true, refreshed.json()["user"]!!.jsonObject["profileComplete"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun `the profile step refuses a bad name or unaccepted terms, and needs a token`() = authTest {
+        val token = signIn()["accessToken"]!!.jsonPrimitive.content
+        suspend fun put(body: String) = client.put("/api/v1/me/profile") { bearerAuth(token); json(body, app = null) }
+
+        val badName = put("""{"displayName":"1","acceptTerms":true}""")
+        assertEquals(HttpStatusCode.UnprocessableEntity, badName.status)
+        assertEquals("profile.name_invalid", badName.json()["code"]!!.jsonPrimitive.content)
+        val noTerms = put("""{"displayName":"Ahmad","acceptTerms":false}""")
+        assertEquals(HttpStatusCode.UnprocessableEntity, noTerms.status)
+        assertEquals("profile.terms_required", noTerms.json()["code"]!!.jsonPrimitive.content)
+        assertEquals(HttpStatusCode.Unauthorized, client.put("/api/v1/me/profile") { json("{}", app = null) }.status)
     }
 
     @Test

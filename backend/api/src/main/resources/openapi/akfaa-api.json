@@ -133,6 +133,26 @@
         }
       }
     },
+    "/api/v1/me/profile": {
+      "put": {
+        "tags": ["auth"],
+        "operationId": "completeProfile",
+        "summary": "The first-sign-in profile step: the caller's name and acceptance of the terms. Extra spaces in the name are removed.",
+        "security": [{ "accessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfileBody" } } } },
+        "responses": {
+          "200": {
+            "description": "Saved; the account with profileComplete true.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MeResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "401": { "$ref": "#/components/responses/Problem" },
+          "422": { "description": "profile.name_invalid (2 to 60 characters, at least 2 letters) or profile.terms_required.", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      }
+    },
     "/dev/otp-inbox": {
       "post": {
         "tags": ["development"],
@@ -220,6 +240,8 @@
               "auth.refresh_invalid",
               "auth.unauthenticated",
               "account.blocked",
+              "profile.name_invalid",
+              "profile.terms_required",
               "service.unavailable",
               "internal.unexpected"
             ]
@@ -277,9 +299,10 @@
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "app": { "type": "string", "enum": ["CUSTOMER", "PROVIDER", "ADMIN"] },
-          "roles": { "type": "array", "items": { "type": "string", "enum": ["CUSTOMER", "PROVIDER_OWNER", "PROVIDER_WORKER", "ADMIN"] } }
+          "roles": { "type": "array", "items": { "type": "string", "enum": ["CUSTOMER", "PROVIDER_OWNER", "PROVIDER_WORKER", "ADMIN"] } },
+          "profileComplete": { "type": "boolean", "description": "False until the profile step (PUT /api/v1/me/profile) is done." }
         },
-        "required": ["id", "app", "roles"]
+        "required": ["id", "app", "roles", "profileComplete"]
       },
       "SessionTokensResponse": {
         "type": "object",
@@ -299,9 +322,19 @@
           "id": { "type": "string", "format": "uuid" },
           "phone": { "type": "string", "description": "The caller's own number in E.164, for example +962791234567." },
           "app": { "type": "string", "enum": ["CUSTOMER", "PROVIDER", "ADMIN"] },
-          "roles": { "type": "array", "items": { "type": "string", "enum": ["CUSTOMER", "PROVIDER_OWNER", "PROVIDER_WORKER", "ADMIN"] } }
+          "roles": { "type": "array", "items": { "type": "string", "enum": ["CUSTOMER", "PROVIDER_OWNER", "PROVIDER_WORKER", "ADMIN"] } },
+          "displayName": { "type": ["string", "null"], "description": "Null before the profile step." },
+          "profileComplete": { "type": "boolean" }
         },
-        "required": ["id", "phone", "app", "roles"]
+        "required": ["id", "phone", "app", "roles", "displayName", "profileComplete"]
+      },
+      "ProfileBody": {
+        "type": "object",
+        "properties": {
+          "displayName": { "type": "string", "description": "2 to 60 characters with at least 2 letters." },
+          "acceptTerms": { "type": "boolean", "description": "Must be true." }
+        },
+        "required": ["displayName", "acceptTerms"]
       },
       "DevOtpInboxBody": {
         "type": "object",

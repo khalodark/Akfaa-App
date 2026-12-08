@@ -65,6 +65,20 @@ class ExposedIdentityRepositoriesTest {
     }
 
     @Test
+    fun `the profile step's name and terms acceptance are stored`() = runTest {
+        val user = users.findOrCreate(phone)
+        assertEquals(false, user.profileComplete)
+
+        val saved = users.completeProfile(user.id, "أحمد صالح", start)
+
+        assertEquals(saved, users.findById(user.id))
+        assertEquals("أحمد صالح", saved!!.displayName)
+        assertEquals(start, saved.termsAcceptedAt)
+        assertEquals(true, users.findOrCreate(phone).profileComplete)
+        assertNull(users.completeProfile(Uuid.generateV7(), "Nobody", start))
+    }
+
+    @Test
     fun `the provider role comes from an active membership`() = runTest {
         val user = users.findOrCreate(phone)
         assertNull(users.providerRole(user.id))

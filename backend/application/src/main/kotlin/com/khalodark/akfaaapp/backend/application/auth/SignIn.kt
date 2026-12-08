@@ -7,8 +7,8 @@ import kotlin.uuid.Uuid
 
 /** Outcome of [SignIn]. */
 sealed interface SignInResult {
-    /** A new session; the client stores [tokens]. */
-    data class SignedIn(val principal: Principal, val tokens: TokenPair) : SignInResult
+    /** A new session; the client stores [tokens]. [profileComplete] is false until the profile step is done. */
+    data class SignedIn(val principal: Principal, val tokens: TokenPair, val profileComplete: Boolean) : SignInResult
 
     /** The account is suspended or deleted (`account.blocked`). */
     data object AccountBlocked : SignInResult
@@ -43,7 +43,7 @@ class SignIn(
         val expiresAt = now + if (app == ClientApp.ADMIN) policy.adminSessionTtl else policy.refreshTokenTtl
         val principal = Principal(user.id, sessionId, app, rolesFor(users, user.id, app))
         val tokens = startSession(sessions, refreshTokens, accessTokens, principal, deviceId, now, expiresAt, familyId = sessionId)
-        return SignInResult.SignedIn(principal, tokens)
+        return SignInResult.SignedIn(principal, tokens, user.profileComplete)
     }
 }
 

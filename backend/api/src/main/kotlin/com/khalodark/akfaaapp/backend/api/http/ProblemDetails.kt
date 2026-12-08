@@ -61,6 +61,8 @@ enum class ProblemCode(val code: String, val status: HttpStatusCode, val title: 
     AUTH_REFRESH_INVALID("auth.refresh_invalid", HttpStatusCode.Unauthorized, "Sign in again"),
     AUTH_UNAUTHENTICATED("auth.unauthenticated", HttpStatusCode.Unauthorized, "Authentication required"),
     ACCOUNT_BLOCKED("account.blocked", HttpStatusCode.Forbidden, "The account is blocked"),
+    PROFILE_NAME_INVALID("profile.name_invalid", HttpStatusCode.UnprocessableEntity, "The name needs 2 to 60 characters with letters"),
+    PROFILE_TERMS_REQUIRED("profile.terms_required", HttpStatusCode.UnprocessableEntity, "The terms must be accepted"),
     SERVICE_UNAVAILABLE("service.unavailable", HttpStatusCode.ServiceUnavailable, "Service unavailable"),
     INTERNAL("internal.unexpected", HttpStatusCode.InternalServerError, "Unexpected error"),
 }

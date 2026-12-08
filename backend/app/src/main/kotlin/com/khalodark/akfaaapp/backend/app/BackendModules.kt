@@ -7,6 +7,7 @@ import com.khalodark.akfaaapp.backend.app.config.Environment
 import com.khalodark.akfaaapp.backend.app.config.InvalidConfigurationException
 import com.khalodark.akfaaapp.backend.application.auth.AccessTokenIssuer
 import com.khalodark.akfaaapp.backend.application.auth.AdminAllowlist
+import com.khalodark.akfaaapp.backend.application.auth.CompleteProfile
 import com.khalodark.akfaaapp.backend.application.auth.DevOtpInbox
 import com.khalodark.akfaaapp.backend.application.auth.Logout
 import com.khalodark.akfaaapp.backend.application.auth.OriginHasher
@@ -113,7 +114,8 @@ private fun authModule(config: AppConfig) = module {
     single { SignIn(get(), get(), get(), get(), get(), get(), get()) }
     single { RefreshSession(get(), get(), get(), get(), get(), get()) }
     single { Logout(get(), get()) }
-    single { AuthEndpoints(get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { CompleteProfile(get(), get()) }
+    single { AuthEndpoints(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
 }
 
 private fun schedulingModule() = module {
