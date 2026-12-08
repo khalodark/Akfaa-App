@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -233,6 +234,7 @@ private fun CodeInput(code: String, onChange: (String) -> Unit, onDone: () -> Un
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
         BasicTextField(
             state = field,
+            inputTransformation = CodeDigitsTransformation,
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             onKeyboardAction = { onDone() },
@@ -261,6 +263,13 @@ private fun CodeInput(code: String, onChange: (String) -> Unit, onDone: () -> Un
             },
         )
     }
+}
+
+/** Keeps the field to what the ViewModel keeps (six ASCII digits), so a seventh digit never hides in the field. */
+private val CodeDigitsTransformation = InputTransformation {
+    val typed = asCharSequence().toString()
+    val digits = codeDigits(typed)
+    if (digits != typed) replace(0, length, digits)
 }
 
 @Composable

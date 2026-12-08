@@ -167,7 +167,7 @@ class SignInViewModel(
 /** Six-digit codes; Arabic-Indic and Persian digits typed on Arabic keyboards become ASCII. */
 internal const val CODE_LENGTH = 6
 
-private fun codeDigits(text: String): String = text.mapNotNull { char ->
+internal fun codeDigits(text: String): String = text.mapNotNull { char ->
     when (char) {
         in '0'..'9' -> char
         in '٠'..'٩' -> '0' + (char - '٠')

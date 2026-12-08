@@ -5,7 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
@@ -107,5 +111,26 @@ class SignInContentTest {
 
         assertEquals(SignInEvent.CodeChanged("482913"), events.last())
         onNodeWithTag(SignInTags.VERIFY).assertIsEnabled()
+    }
+
+    @Test
+    fun `a seventh digit is not kept in the code field`() = runComposeUiTest {
+        setContent {
+            // Trimmed like the ViewModel does, so a seventh digit leaves the state unchanged.
+            var state by remember { mutableStateOf(SignInUiState(step = SignInStep.Code, sentTo = "+962 79 123 4567")) }
+            LocalizedAppEnvironment(AppLanguage.English) {
+                SignInContent("Akfaa", "", state, onEvent = { event ->
+                    if (event is SignInEvent.CodeChanged) state = state.copy(code = codeDigits(event.text))
+                })
+            }
+        }
+
+        onNodeWithTag(SignInTags.CODE_INPUT).performTextInput("482913")
+        waitForIdle()
+        onNodeWithTag(SignInTags.CODE_INPUT).performTextInput("0")
+        waitForIdle()
+
+        onNodeWithTag(SignInTags.CODE_INPUT)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("482913")))
     }
 }
