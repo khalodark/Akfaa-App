@@ -8,5 +8,8 @@ kotlin {
         commonMain.dependencies {
             api(projects.client.core.common)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
 }
