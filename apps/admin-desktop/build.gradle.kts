@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     implementation(projects.client.admin)
+    implementation(projects.client.core.platform)
     implementation(libs.koin.compose)
     implementation(libs.koin.compose.viewmodel)
     testImplementation(libs.koin.test)

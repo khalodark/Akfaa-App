@@ -6,6 +6,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.client.core.common)
+            implementation(projects.client.core.platform)
+            implementation(libs.androidx.datastore.preferences.core)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.koin.compose.viewmodel)
         }
