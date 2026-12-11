@@ -305,6 +305,10 @@ class ExposedProposalRepository(private val database: Database) : ProposalReposi
         if (inserted == 0) null else proposal
     }
 
+    override suspend fun forJob(jobId: Uuid): List<Proposal> = suspendTransaction(db = database) {
+        ProposalsTable.selectAll().where { ProposalsTable.jobId eq jobId }.orderBy(ProposalsTable.round).map { it.toProposal() }
+    }
+
     override suspend fun pending(jobId: Uuid): Proposal? = suspendTransaction(db = database) {
         ProposalsTable.selectAll()
             .where { (ProposalsTable.jobId eq jobId) and (ProposalsTable.status eq ProposalStatus.PENDING.name) }
@@ -565,22 +569,27 @@ class ExposedDisputeRepository(private val database: Database) : DisputeReposito
         if (inserted == 0) null else dispute.copy(status = DisputeStatus.OPEN)
     }
 
+    override suspend fun openDisputes(): List<Dispute> = suspendTransaction(db = database) {
+        DisputesTable.selectAll().where { DisputesTable.status eq DisputeStatus.OPEN.name }
+            .orderBy(DisputesTable.id).map { it.toDispute() }
+    }
+
     override suspend fun openFor(jobId: Uuid): Dispute? = suspendTransaction(db = database) {
         DisputesTable.selectAll().where { (DisputesTable.jobId eq jobId) and (DisputesTable.status eq DisputeStatus.OPEN.name) }
-            .singleOrNull()?.let {
-                Dispute(
-                    id = it[DisputesTable.id],
-                    jobId = it[DisputesTable.jobId],
-                    openedBy = it[DisputesTable.openedBy],
-                    reason = it[DisputesTable.reason],
-                    status = DisputeStatus.valueOf(it[DisputesTable.status]),
-                    previousJobStatus = JobStatus.valueOf(it[DisputesTable.previousJobStatus]),
-                    resolvedBy = it[DisputesTable.resolvedBy],
-                    resolvedAt = it[DisputesTable.resolvedAt]?.toKotlin(),
-                    resolutionNote = it[DisputesTable.resolution]?.let(::noteOf),
-                )
-            }
+            .singleOrNull()?.toDispute()
     }
+
+    private fun ResultRow.toDispute() = Dispute(
+        id = this[DisputesTable.id],
+        jobId = this[DisputesTable.jobId],
+        openedBy = this[DisputesTable.openedBy],
+        reason = this[DisputesTable.reason],
+        status = DisputeStatus.valueOf(this[DisputesTable.status]),
+        previousJobStatus = JobStatus.valueOf(this[DisputesTable.previousJobStatus]),
+        resolvedBy = this[DisputesTable.resolvedBy],
+        resolvedAt = this[DisputesTable.resolvedAt]?.toKotlin(),
+        resolutionNote = this[DisputesTable.resolution]?.let(::noteOf),
+    )
 
     override suspend fun resolve(id: Uuid, by: Uuid, note: String?, at: Instant): Boolean = suspendTransaction(db = database) {
         DisputesTable.update({ (DisputesTable.id eq id) and (DisputesTable.status eq DisputeStatus.OPEN.name) }) {

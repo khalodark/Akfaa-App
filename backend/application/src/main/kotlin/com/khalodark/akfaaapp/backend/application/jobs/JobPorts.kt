@@ -71,6 +71,9 @@ interface ProposalRepository {
     /** The job's PENDING proposal, if any. */
     suspend fun pending(jobId: Uuid): Proposal?
 
+    /** All proposals of a job, by round. */
+    suspend fun forJob(jobId: Uuid): List<Proposal>
+
     /** The highest round used on the job (0 if none). */
     suspend fun lastRound(jobId: Uuid): Int
 
@@ -130,6 +133,9 @@ interface LateCheckRepository {
 interface DisputeRepository {
     /** Opens [dispute]; null if the job already has an open one. */
     suspend fun open(dispute: Dispute, at: Instant): Dispute?
+
+    /** All open disputes, oldest first (the admin queue). */
+    suspend fun openDisputes(): List<Dispute>
 
     /** The job's open dispute, if any. */
     suspend fun openFor(jobId: Uuid): Dispute?

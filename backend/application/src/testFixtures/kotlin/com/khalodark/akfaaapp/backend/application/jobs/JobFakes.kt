@@ -68,6 +68,7 @@ class InMemoryProposalRepository : ProposalRepository {
         return proposal
     }
 
+    override suspend fun forJob(jobId: Uuid) = proposals.filter { it.jobId == jobId }.sortedBy { it.round }
     override suspend fun pending(jobId: Uuid) = proposals.singleOrNull { it.jobId == jobId && it.status == ProposalStatus.PENDING }
     override suspend fun lastRound(jobId: Uuid) = proposals.filter { it.jobId == jobId }.maxOfOrNull { it.round } ?: 0
 
@@ -153,6 +154,7 @@ class InMemoryDisputeRepository : DisputeRepository {
         return dispute.copy(status = DisputeStatus.OPEN).also { disputes += it }
     }
 
+    override suspend fun openDisputes() = disputes.filter { it.status == DisputeStatus.OPEN }
     override suspend fun openFor(jobId: Uuid) = disputes.singleOrNull { it.jobId == jobId && it.status == DisputeStatus.OPEN }
 
     override suspend fun resolve(id: Uuid, by: Uuid, note: String?, at: Instant): Boolean {

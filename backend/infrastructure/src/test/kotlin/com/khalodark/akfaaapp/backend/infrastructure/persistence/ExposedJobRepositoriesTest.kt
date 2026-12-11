@@ -327,4 +327,19 @@ class ExposedJobRepositoriesTest {
         assertFalse(badge())
         assertFalse(providers.setVerified(Uuid.generateV7(), true))
     }
+
+    @Test
+    fun `a job's proposals come by round and open disputes are listed`() = runTest {
+        val job = jobs.create(newJob())
+        proposals.create(proposal(job.id, 1))
+        proposals.decide(proposals.pending(job.id)!!.id, ProposalStatus.COUNTERED, now)
+        proposals.create(proposal(job.id, 2))
+        assertEquals(listOf(1, 2), proposals.forJob(job.id).map { it.round })
+
+        assertEquals(emptyList(), disputes.openDisputes())
+        val dispute = assertNotNull(disputes.open(Dispute(Uuid.generateV7(), job.id, customer, "Overcharged", DisputeStatus.OPEN, JobStatus.REQUESTED), now))
+        assertEquals(listOf(dispute.id), disputes.openDisputes().map { it.id })
+        disputes.resolve(dispute.id, owner, "ok", now)
+        assertEquals(emptyList(), disputes.openDisputes())
+    }
 }
