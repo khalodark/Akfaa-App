@@ -54,7 +54,7 @@ class JobStateMachineTest {
     }
 
     @Test
-    fun `every status, event and role combination matches the requirements table`() {
+    fun `every status event and role combination matches the requirements table`() {
         assertEquals(table.keys, JobEvent.simple.toSet(), "the table covers every event")
         var checked = 0
         for (status in JobStatus.entries) for (event in JobEvent.simple) for (role in JobActor.entries) {
@@ -70,7 +70,7 @@ class JobStateMachineTest {
     }
 
     @Test
-    fun `an admin resolves a dispute to a terminal status or back to the previous one, and nobody else can`() {
+    fun `an admin resolves a dispute to a terminal status or back to the previous one and nobody else can`() {
         for (previous in JobStatus.entries - terminal - DISPUTED - AI_INTAKE) for (to in JobStatus.entries) for (role in JobActor.entries) {
             val result = JobStateMachine.transition(DISPUTED, JobEvent.ResolveDispute(to = to, previous = previous), role)
             val want = when {
