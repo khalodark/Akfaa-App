@@ -15,6 +15,11 @@ import com.khalodark.akfaaapp.shared.apicontract.admin.LateCheckResolveBody
 import com.khalodark.akfaaapp.shared.apicontract.admin.DisputeDto
 import com.khalodark.akfaaapp.shared.apicontract.admin.DisputeListResponse
 import com.khalodark.akfaaapp.shared.apicontract.admin.DisputeResolveBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MediaSlotBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MediaSlotResponse
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MessageBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MessageDto
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MessagePageResponse
 import com.khalodark.akfaaapp.shared.apicontract.jobs.MoneyDto
 import com.khalodark.akfaaapp.shared.apicontract.jobs.LocationDto
 import com.khalodark.akfaaapp.shared.apicontract.jobs.CreateJobBody
@@ -162,6 +167,11 @@ class OpenApiSpecTest {
             "DisputeDto" to DisputeDto.serializer(),
             "DisputeListResponse" to DisputeListResponse.serializer(),
             "DisputeResolveBody" to DisputeResolveBody.serializer(),
+            "MessageBody" to MessageBody.serializer(),
+            "MessageDto" to MessageDto.serializer(),
+            "MessagePageResponse" to MessagePageResponse.serializer(),
+            "MediaSlotBody" to MediaSlotBody.serializer(),
+            "MediaSlotResponse" to MediaSlotResponse.serializer(),
         ).forEach { (name, serializer) -> assertSchemaMatches(schema(name), serializer) }
     }
 

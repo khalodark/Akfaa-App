@@ -1,5 +1,6 @@
 package com.khalodark.akfaaapp.backend.application.jobs
 
+import com.khalodark.akfaaapp.shared.domain.job.JobActor
 import com.khalodark.akfaaapp.shared.domain.job.JobStatus
 import com.khalodark.akfaaapp.backend.application.notifications.Notification
 import com.khalodark.akfaaapp.backend.application.notifications.NotificationInbox
@@ -274,5 +275,51 @@ class RecordingPurges : RetentionPurges {
     val calls = mutableListOf<Instant>()
     override suspend fun purge(now: Instant) {
         calls += now
+    }
+}
+
+/** Chat fake: messages in arrival order; provider-side contact is any non-customer, non-system message. */
+class InMemoryChatRepository : ChatRepository {
+    val messages = mutableListOf<ChatMessage>()
+    override suspend fun add(message: ChatMessage): Boolean {
+        if (messages.any { it.id == message.id }) return false
+        messages += message
+        return true
+    }
+    override suspend fun find(id: Uuid) = messages.firstOrNull { it.id == id }
+    override suspend fun list(jobId: Uuid, after: Uuid?, limit: Int): List<ChatMessage> {
+        val onJob = messages.filter { it.jobId == jobId }
+        val start = after?.let { cursor -> onJob.indexOfFirst { it.id == cursor } + 1 } ?: 0
+        return onJob.drop(start).take(limit)
+    }
+    override suspend fun providerMessagedSince(jobId: Uuid, since: Instant) = messages.any {
+        it.jobId == jobId && it.receivedAt >= since && it.kind != MessageKind.SYSTEM &&
+            it.senderRole in setOf(JobActor.PROVIDER_OWNER, JobActor.PROVIDER_WORKER)
+    }
+}
+
+/** Media fake. */
+class InMemoryMediaRepository : MediaRepository {
+    val objects = mutableMapOf<String, MediaObject>()
+    override suspend fun add(media: MediaObject) {
+        objects[media.blobKey] = media
+    }
+    override suspend fun find(blobKey: String) = objects[blobKey]
+}
+
+/** Blob storage fake: records the keys it signed and returns an unusable URL. */
+class FakeBlobStorage : BlobStorage {
+    val slots = mutableListOf<String>()
+    override suspend fun uploadSlot(blobKey: String, mime: String, bytes: Long, expiresAt: Instant): UploadSlot {
+        slots += blobKey
+        return UploadSlot(blobKey, "https://blobs.invalid/$blobKey", mapOf("Content-Type" to mime), expiresAt)
+    }
+}
+
+/** Records chat messages published for realtime delivery. */
+class RecordingChatEvents : ChatEventPublisher {
+    val messages = mutableListOf<ChatMessage>()
+    override suspend fun publish(message: ChatMessage) {
+        messages += message
     }
 }

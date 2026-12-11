@@ -43,6 +43,12 @@ class JobWorld(start: Instant = Instant.parse("2026-12-20T07:00:00Z")) {
         settingsRepository, events, audit, messages, clock,
     )
 
+    val chat = InMemoryChatRepository()
+    val media = InMemoryMediaRepository()
+    val blobs = FakeBlobStorage()
+    val chatEvents = RecordingChatEvents()
+    val chatDeps = ChatDeps(deps, chat, media, blobs, chatEvents, notifier)
+
     val category: Uuid = Uuid.generateV7()
     val company = ProviderAccount(Uuid.generateV7(), ProviderType.COMPANY, ProviderStatus.ACTIVE)
     val freelancer = ProviderAccount(Uuid.generateV7(), ProviderType.FREELANCER, ProviderStatus.ACTIVE)

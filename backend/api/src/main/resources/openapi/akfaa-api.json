@@ -35,6 +35,10 @@
     {
       "name": "admin",
       "description": "Admin queues and actions. X-App admin and the ADMIN role; anyone else gets 403 request.forbidden."
+    },
+    {
+      "name": "chat",
+      "description": "Job chat and media upload slots. Chat is visible to the customer, the provider owner, the assigned worker and admins; admins read only."
     }
   ],
   "paths": {
@@ -2848,6 +2852,208 @@
           }
         }
       }
+    },
+    "/api/v1/jobs/{id}/messages": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "operationId": "listMessages",
+        "summary": "The job's chat, oldest first.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "operationId": "sendMessage",
+        "summary": "Sends a message; idempotent by the client's message ID. Admins get 403.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored message (also on a replay).",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/media": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "operationId": "requestUploadSlot",
+        "summary": "A signed upload slot for a chat photo or voice note, after the type and size checks.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaSlotBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The slot.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaSlotResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2973,6 +3179,9 @@
               "job.rating_invalid",
               "money.amount_invalid",
               "provider.status_invalid",
+              "chat.message_invalid",
+              "chat.media_invalid",
+              "chat.message_id_taken",
               "service.unavailable",
               "internal.unexpected"
             ]
@@ -4189,6 +4398,196 @@
         "required": [
           "to"
         ]
+      },
+      "MessageBody": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated; a resend with the same ID is a replay."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "IMAGE",
+              "VOICE"
+            ]
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "blobKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "From POST /media; IMAGE and VOICE only."
+          },
+          "sentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ]
+      },
+      "MessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "senderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "senderRole": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "PROVIDER_OWNER",
+              "PROVIDER_WORKER",
+              "ADMIN",
+              "SYSTEM"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "IMAGE",
+              "VOICE",
+              "SYSTEM"
+            ]
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blobKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "jobId",
+          "senderId",
+          "senderRole",
+          "kind",
+          "sentAt",
+          "receivedAt"
+        ]
+      },
+      "MessagePageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as after for the next page."
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "MediaSlotBody": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "CHAT_IMAGE",
+              "CHAT_VOICE"
+            ]
+          },
+          "mime": {
+            "type": "string",
+            "description": "CHAT_IMAGE: image/jpeg, image/png, image/webp, image/heic (up to 10 MB). CHAT_VOICE: audio/mp4, audio/aac, audio/mpeg, audio/ogg (up to 5 MB)."
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "purpose",
+          "mime",
+          "bytes"
+        ]
+      },
+      "MediaSlotResponse": {
+        "type": "object",
+        "properties": {
+          "blobKey": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "PUT"
+            ]
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "blobKey",
+          "uploadUrl",
+          "method",
+          "headers",
+          "expiresAt"
+        ],
+        "description": "A signed upload slot, valid 15 minutes. Object storage is not chosen yet: until then the URL does not accept uploads."
       }
     },
     "responses": {

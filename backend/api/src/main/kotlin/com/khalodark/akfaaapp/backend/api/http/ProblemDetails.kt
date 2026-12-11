@@ -86,6 +86,9 @@ enum class ProblemCode(val code: String, val status: HttpStatusCode, val title: 
     JOB_RATING_INVALID("job.rating_invalid", HttpStatusCode.UnprocessableEntity, "Stars must be 1 to 5"),
     MONEY_AMOUNT_INVALID("money.amount_invalid", HttpStatusCode.UnprocessableEntity, "Invalid amount"),
     PROVIDER_STATUS_INVALID("provider.status_invalid", HttpStatusCode.UnprocessableEntity, "Not possible in the provider's current status"),
+    CHAT_MESSAGE_INVALID("chat.message_invalid", HttpStatusCode.UnprocessableEntity, "Invalid message"),
+    CHAT_MEDIA_INVALID("chat.media_invalid", HttpStatusCode.UnprocessableEntity, "Media not allowed"),
+    CHAT_MESSAGE_ID_TAKEN("chat.message_id_taken", HttpStatusCode.Conflict, "Message ID already used"),
     SERVICE_UNAVAILABLE("service.unavailable", HttpStatusCode.ServiceUnavailable, "Service unavailable"),
     INTERNAL("internal.unexpected", HttpStatusCode.InternalServerError, "Unexpected error"),
 }

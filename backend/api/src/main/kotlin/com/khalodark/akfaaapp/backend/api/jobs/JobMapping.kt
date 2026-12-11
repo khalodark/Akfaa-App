@@ -50,6 +50,9 @@ internal fun JobRule.problem(): ProblemCode = when (this) {
     JobRule.RATING_INVALID -> ProblemCode.JOB_RATING_INVALID
     JobRule.REASON_REQUIRED -> ProblemCode.REQUEST_REASON_REQUIRED
     JobRule.PROVIDER_STATUS_INVALID -> ProblemCode.PROVIDER_STATUS_INVALID
+    JobRule.MESSAGE_INVALID -> ProblemCode.CHAT_MESSAGE_INVALID
+    JobRule.MEDIA_INVALID -> ProblemCode.CHAT_MEDIA_INVALID
+    JobRule.MESSAGE_ID_TAKEN -> ProblemCode.CHAT_MESSAGE_ID_TAKEN
 }
 
 /** The value of a successful outcome; any other outcome becomes the matching problem. */

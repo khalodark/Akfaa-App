@@ -30,6 +30,15 @@ enum class JobRule {
     RATING_INVALID,
     REASON_REQUIRED,
     PROVIDER_STATUS_INVALID,
+
+    /** Chat: empty or over-long text, a SYSTEM message from a client, or text with media attached. */
+    MESSAGE_INVALID,
+
+    /** Chat: the media is missing, someone else's, or of the wrong kind; or the upload type or size is not allowed. */
+    MEDIA_INVALID,
+
+    /** Chat: the client's message ID is already used by another sender or job. */
+    MESSAGE_ID_TAKEN,
 }
 
 /** The result of a job use case. */

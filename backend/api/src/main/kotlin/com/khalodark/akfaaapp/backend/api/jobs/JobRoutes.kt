@@ -199,7 +199,7 @@ private suspend fun RoutingContext.respondJob(
 private fun RoutingContext.jobId(): Uuid = pathId("id")
 
 /** A UUID path segment, or 404. */
-private fun RoutingContext.pathId(name: String): Uuid =
+internal fun RoutingContext.pathId(name: String): Uuid =
     call.parameters[name]?.let { runCatching { Uuid.parse(it) }.getOrNull() } ?: throw ProblemException(ProblemCode.NOT_FOUND)
 
 /** The admin principal, or 403 for anyone else. */

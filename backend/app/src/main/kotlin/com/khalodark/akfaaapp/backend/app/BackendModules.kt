@@ -1,5 +1,16 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.application.jobs.SendMessage
+import com.khalodark.akfaaapp.backend.application.jobs.ListMessages
+import com.khalodark.akfaaapp.backend.application.jobs.RequestUploadSlot
+import com.khalodark.akfaaapp.backend.application.jobs.ChatEventPublisher
+import com.khalodark.akfaaapp.backend.api.jobs.ChatEndpoints
+import com.khalodark.akfaaapp.backend.application.jobs.BlobStorage
+import com.khalodark.akfaaapp.backend.application.jobs.ChatDeps
+import com.khalodark.akfaaapp.backend.application.jobs.ChatRepository
+import com.khalodark.akfaaapp.backend.application.jobs.MediaRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedChatRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedMediaRepository
 import com.khalodark.akfaaapp.backend.application.jobs.JobSchedules
 import com.khalodark.akfaaapp.backend.application.jobs.RetentionPurges
 import com.khalodark.akfaaapp.backend.application.notifications.NotificationInbox
@@ -188,8 +199,20 @@ private fun jobsModule() = module {
     single<AuditLog> { ExposedAuditLog(get()) }
     // Pending M5: realtime and push replace this no-op; job changes are only stored until then.
     single<JobEventPublisher> { JobEventPublisher { } }
-    // Pending M5: chat is not built yet, so "customer not home" is refused (no message can have been sent).
-    single<JobMessages> { JobMessages { _, _ -> false } }
+    // Chat: the provider side's messages are the contact proof for "customer not home".
+    single { ExposedChatRepository(get()) }
+    single<ChatRepository> { get<ExposedChatRepository>() }
+    single<JobMessages> { get<ExposedChatRepository>() }
+    single<MediaRepository> { ExposedMediaRepository(get()) }
+    // Pending: object storage is not chosen yet; this fake hands out slot URLs that accept no upload.
+    single<BlobStorage> { UnconfiguredBlobStorage }
+    // Replaced by the realtime hub once WebSockets are wired.
+    single<ChatEventPublisher> { ChatEventPublisher { } }
+    single { ChatDeps(get(), get(), get(), get(), get(), get()) }
+    singleOf(::SendMessage)
+    singleOf(::ListMessages)
+    singleOf(::RequestUploadSlot)
+    singleOf(::ChatEndpoints)
     single { JobDeps(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     // Each use case is its own definition, so the graph check sees every constructor.
     singleOf(::RequestVisit)

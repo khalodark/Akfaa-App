@@ -1,5 +1,6 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.jobs.chatRoutes
 import com.khalodark.akfaaapp.backend.api.jobs.jobRoutes
 import com.khalodark.akfaaapp.backend.api.auth.authRoutes
 import com.khalodark.akfaaapp.backend.api.auth.devOtpRoutes
@@ -70,6 +71,7 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
         healthRoutes(readinessProbe = get(), appVersion = config.version)
         authRoutes(get())
         jobRoutes(get())
+        chatRoutes(get())
         // Reads codes without SMS; never installed outside development.
         if (config.environment == Environment.DEVELOPMENT) devOtpRoutes(get())
     }
