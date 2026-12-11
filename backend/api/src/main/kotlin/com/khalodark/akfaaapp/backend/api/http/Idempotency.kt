@@ -12,6 +12,7 @@ import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.hooks.CallFailed
 import io.ktor.server.application.hooks.ResponseBodyReadyForSend
 import io.ktor.server.application.install
+import io.ktor.server.auth.AuthenticationChecked
 import io.ktor.server.plugins.doublereceive.DoubleReceive
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.receive
@@ -58,13 +59,14 @@ val Idempotency = createRouteScopedPlugin("Idempotency", ::IdempotencyConfig) {
     val store = pluginConfig.store
     val scopeOf = pluginConfig.scope
 
-    onCall { call ->
-        if (call.request.httpMethod !in mutatingMethods) return@onCall
-        val header = call.request.headers[IDEMPOTENCY_KEY_HEADER] ?: return@onCall
+    // After authentication, so the scope can be the signed-in user (it is null before that).
+    on(AuthenticationChecked) { call ->
+        if (call.request.httpMethod !in mutatingMethods) return@on
+        val header = call.request.headers[IDEMPOTENCY_KEY_HEADER] ?: return@on
         val key = runCatching { UUID.fromString(header) }.getOrNull()
             ?.takeIf { it.toString().equals(header, ignoreCase = true) }
             ?: throw ProblemException(ProblemCode.IDEMPOTENCY_KEY_INVALID, "$IDEMPOTENCY_KEY_HEADER must be a UUID.")
-        val scope = scopeOf(call) ?: return@onCall
+        val scope = scopeOf(call) ?: return@on
 
         when (val claim = store.claim(scope, key, requestHash(call))) {
             ClaimResult.Claimed -> call.attributes.put(activeClaimKey, ActiveClaim(scope, key))
