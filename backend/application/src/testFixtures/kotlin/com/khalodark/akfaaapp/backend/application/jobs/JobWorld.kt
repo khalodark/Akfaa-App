@@ -1,5 +1,6 @@
 package com.khalodark.akfaaapp.backend.application.jobs
 
+import com.khalodark.akfaaapp.backend.application.notifications.Notifier
 import com.khalodark.akfaaapp.backend.application.auth.ClientApp
 import com.khalodark.akfaaapp.backend.application.auth.Principal
 import com.khalodark.akfaaapp.backend.application.auth.Role
@@ -27,6 +28,10 @@ class JobWorld(start: Instant = Instant.parse("2026-12-20T07:00:00Z")) {
     val events = RecordingJobEvents()
     val audit = RecordingAuditLog()
     val messages = FakeJobMessages()
+    val notifications = InMemoryNotificationInbox()
+    val push = RecordingPushSender()
+    val notifier = Notifier(notifications, push)
+    val purges = RecordingPurges()
     var settings = DEFAULT_SETTINGS
 
     private val settingsRepository = object : PlatformSettingsRepository {

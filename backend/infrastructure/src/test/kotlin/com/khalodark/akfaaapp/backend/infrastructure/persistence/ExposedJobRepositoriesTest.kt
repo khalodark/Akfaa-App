@@ -43,6 +43,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -351,6 +352,36 @@ class ExposedJobRepositoriesTest {
         jobs.create(newJob(code = "AK-C3", status = JobStatus.COMPLETED).copy(cashReceivedAt = now - 30.hours, paymentConfirmedAt = now))
         jobs.create(newJob(code = "AK-C4", status = JobStatus.DISPUTED).copy(cashReceivedAt = now - 30.hours))
         assertEquals(listOf(due.id), jobs.awaitingConfirmation(now - 24.hours).map { it.id })
+    }
+
+    @Test
+    fun `booked jobs are found by start time and unarrived jobs by status`() = runTest {
+        val soon = jobs.create(newJob(code = "AK-S1", status = JobStatus.SCHEDULED).copy(scheduledStart = now + 1.hours))
+        val assigned = jobs.create(newJob(code = "AK-S2", status = JobStatus.WORKER_ASSIGNED).copy(scheduledStart = now + 20.hours))
+        jobs.create(newJob(code = "AK-S3", status = JobStatus.SCHEDULED).copy(scheduledStart = now + 2.days))
+        jobs.create(newJob(code = "AK-S4", status = JobStatus.CANCELLED_BY_CUSTOMER).copy(scheduledStart = now + 1.hours))
+        val travelling = jobs.create(newJob(code = "AK-S5", status = JobStatus.ON_THE_WAY).copy(scheduledStart = now - 1.hours))
+        jobs.create(newJob(code = "AK-S6", status = JobStatus.ARRIVED).copy(scheduledStart = now - 1.hours))
+
+        assertEquals(setOf(soon.id, assigned.id), jobs.startingBetween(now, now + 1.days).map { it.id }.toSet())
+        assertEquals(listOf(soon.id), jobs.startingBetween(now, now + 1.hours).map { it.id })
+        assertEquals(listOf(travelling.id), jobs.notArrivedBy(now).map { it.id })
+        assertEquals(setOf(soon.id, travelling.id), jobs.notArrivedBy(now + 1.hours).map { it.id }.toSet())
+    }
+
+    @Test
+    fun `a job's latest late check is found open or closed and a provider's owner is known`() = runTest {
+        val job = jobs.create(newJob(status = JobStatus.SCHEDULED))
+        assertNull(lateChecks.latestFor(job.id))
+        lateChecks.open(job.id, now)
+        lateChecks.close(job.id, LateCheckOutcome.MORE_TIME, owner, now + 20.minutes, now)
+        val reopened = assertNotNull(lateChecks.open(job.id, now + 21.minutes))
+        assertEquals(reopened.id, lateChecks.latestFor(job.id)?.id)
+        lateChecks.close(job.id, LateCheckOutcome.ARRIVED, owner, null, now + 22.minutes)
+        assertEquals(LateCheckOutcome.ARRIVED, lateChecks.latestFor(job.id)?.outcome)
+
+        assertEquals(owner, providers.ownerOf(provider))
+        assertNull(providers.ownerOf(Uuid.generateV7()))
     }
 
     @Test

@@ -1,5 +1,9 @@
 package com.khalodark.akfaaapp.backend.application.jobs
 
+import com.khalodark.akfaaapp.shared.domain.job.JobStatus
+import com.khalodark.akfaaapp.backend.application.notifications.Notification
+import com.khalodark.akfaaapp.backend.application.notifications.NotificationInbox
+import com.khalodark.akfaaapp.backend.application.notifications.PushSender
 import com.khalodark.akfaaapp.shared.domain.money.CustomerLedgerEntry
 import com.khalodark.akfaaapp.shared.domain.money.Money
 import com.khalodark.akfaaapp.shared.domain.money.ProviderLedgerEntry
@@ -53,6 +57,12 @@ class InMemoryJobRepository : JobRepository {
 
     override suspend fun hasChange(jobId: Uuid, idempotencyKey: String) = changes.any { it.jobId == jobId && it.idempotencyKey == idempotencyKey }
     override suspend fun history(jobId: Uuid) = changes.filter { it.jobId == jobId }
+    override suspend fun startingBetween(from: Instant, to: Instant) = jobs.values.filter { job ->
+        job.status in setOf(JobStatus.SCHEDULED, JobStatus.WORKER_ASSIGNED) && job.scheduledStart?.let { it > from && it <= to } == true
+    }
+    override suspend fun notArrivedBy(startedBy: Instant) = jobs.values.filter { job ->
+        job.status in setOf(JobStatus.SCHEDULED, JobStatus.WORKER_ASSIGNED, JobStatus.ON_THE_WAY) && job.scheduledStart?.let { it <= startedBy } == true
+    }
 
     override suspend fun providerNoShowTimes(providerId: Uuid, since: Instant?): List<Instant> = changes
         .filter { it.to == com.khalodark.akfaaapp.shared.domain.job.JobStatus.PROVIDER_NO_SHOW && jobs[it.jobId]?.providerId == providerId }
@@ -140,6 +150,7 @@ class InMemoryLateCheckRepository : LateCheckRepository {
 
     override suspend fun openFor(jobId: Uuid) = checks.singleOrNull { it.jobId == jobId && it.closedAt == null }
     override suspend fun openChecks() = checks.filter { it.closedAt == null }
+    override suspend fun latestFor(jobId: Uuid) = checks.lastOrNull { it.jobId == jobId }
 
     override suspend fun close(jobId: Uuid, outcome: LateCheckOutcome, adminId: Uuid?, newEta: Instant?, at: Instant): Boolean {
         val index = checks.indexOfFirst { it.jobId == jobId && it.closedAt == null }
@@ -205,6 +216,7 @@ class InMemoryProviderRepository : ProviderRepository {
     override suspend fun findById(id: Uuid) = providers[id]
     override suspend fun offers(providerId: Uuid, categoryId: Uuid) = (providerId to categoryId) in services
     override suspend fun membership(userId: Uuid) = members[userId]
+    override suspend fun ownerOf(providerId: Uuid) = members.values.firstOrNull { it.providerId == providerId && it.owner }?.userId
 
     override suspend fun setStatus(provider: ProviderAccount, status: ProviderStatus, reason: String?, at: Instant): ProviderAccount? {
         val stored = providers[provider.id] ?: return null
@@ -237,4 +249,30 @@ class RecordingAuditLog : AuditLog {
 class FakeJobMessages : JobMessages {
     val providerMessages = mutableMapOf<Uuid, MutableList<Instant>>()
     override suspend fun providerMessagedSince(jobId: Uuid, since: Instant) = providerMessages[jobId].orEmpty().any { it >= since }
+}
+
+/** Inbox fake: keeps what was stored and refuses a repeated dedupe key per user. */
+class InMemoryNotificationInbox : NotificationInbox {
+    val sent = mutableListOf<Notification>()
+    override suspend fun add(notification: Notification, at: Instant): Boolean {
+        if (sent.any { it.userId == notification.userId && it.dedupeKey == notification.dedupeKey }) return false
+        sent += notification
+        return true
+    }
+}
+
+/** Push fake: records what would have been pushed. */
+class RecordingPushSender : PushSender {
+    val pushes = mutableListOf<Notification>()
+    override suspend fun send(notification: Notification) {
+        pushes += notification
+    }
+}
+
+/** Retention fake: records each purge time. */
+class RecordingPurges : RetentionPurges {
+    val calls = mutableListOf<Instant>()
+    override suspend fun purge(now: Instant) {
+        calls += now
+    }
 }

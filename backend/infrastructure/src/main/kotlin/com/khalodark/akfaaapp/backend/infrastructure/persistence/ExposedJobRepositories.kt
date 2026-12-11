@@ -49,6 +49,7 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
@@ -205,6 +206,20 @@ class ExposedJobRepository(private val database: Database) : JobRepository {
             it[reason] = change.reason
             it[idempotencyKey] = change.idempotencyKey
         }.insertedCount > 0
+    }
+
+    override suspend fun startingBetween(from: Instant, to: Instant): List<Job> = suspendTransaction(db = database) {
+        JobsTable.selectAll().where {
+            (JobsTable.status inList BOOKED.map { it.name }) and
+                (JobsTable.scheduledStart greater from.toOffsetDateTime()) and
+                (JobsTable.scheduledStart lessEq to.toOffsetDateTime())
+        }.orderBy(JobsTable.scheduledStart).map { it.toJob() }
+    }
+
+    override suspend fun notArrivedBy(startedBy: Instant): List<Job> = suspendTransaction(db = database) {
+        JobsTable.selectAll().where {
+            (JobsTable.status inList NOT_ARRIVED.map { it.name }) and (JobsTable.scheduledStart lessEq startedBy.toOffsetDateTime())
+        }.orderBy(JobsTable.scheduledStart).map { it.toJob() }
     }
 
     override suspend fun history(jobId: Uuid): List<StatusChange> = suspendTransaction(db = database) {
@@ -523,6 +538,12 @@ class ExposedLateCheckRepository(private val database: Database) : LateCheckRepo
             .singleOrNull()?.toLateCheck()
     }
 
+    override suspend fun latestFor(jobId: Uuid): LateCheck? = suspendTransaction(db = database) {
+        LateChecksTable.selectAll().where { LateChecksTable.jobId eq jobId }
+            .orderBy(LateChecksTable.openedAt to SortOrder.DESC, LateChecksTable.id to SortOrder.DESC)
+            .limit(1).singleOrNull()?.toLateCheck()
+    }
+
     override suspend fun openChecks(): List<LateCheck> = suspendTransaction(db = database) {
         LateChecksTable.selectAll().where { LateChecksTable.closedAt.isNull() }
             .orderBy(LateChecksTable.openedAt to SortOrder.ASC).map { it.toLateCheck() }
@@ -702,6 +723,12 @@ class ExposedProviderRepository(private val database: Database) : ProviderReposi
             .empty()
     }
 
+    override suspend fun ownerOf(providerId: Uuid): Uuid? = suspendTransaction(db = database) {
+        JobProviderMembersTable.selectAll().where {
+            (JobProviderMembersTable.providerId eq providerId) and (JobProviderMembersTable.role eq "OWNER") and (JobProviderMembersTable.active eq true)
+        }.limit(1).singleOrNull()?.get(JobProviderMembersTable.userId)
+    }
+
     override suspend fun membership(userId: Uuid): ProviderMembership? = suspendTransaction(db = database) {
         JobProviderMembersTable.selectAll()
             .where { (JobProviderMembersTable.userId eq userId) and (JobProviderMembersTable.active eq true) }
@@ -738,3 +765,9 @@ class ExposedProviderRepository(private val database: Database) : ProviderReposi
 private fun Instant.toOffsetDateTime(): OffsetDateTime = OffsetDateTime.ofInstant(toJavaInstant(), ZoneOffset.UTC)
 
 private fun OffsetDateTime.toKotlin(): Instant = toInstant().toKotlinInstant()
+
+/** Booked and waiting for the visit: the statuses reminders go to. */
+private val BOOKED = listOf(JobStatus.SCHEDULED, JobStatus.WORKER_ASSIGNED)
+
+/** Booked or travelling: the provider has not arrived yet, so a late check may be due. */
+private val NOT_ARRIVED = BOOKED + JobStatus.ON_THE_WAY

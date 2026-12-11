@@ -59,6 +59,12 @@ interface JobRepository {
     /** Whether a history row with this idempotency key exists for the job (a retried event). */
     suspend fun hasChange(jobId: Uuid, idempotencyKey: String): Boolean
 
+    /** Booked jobs (SCHEDULED or WORKER_ASSIGNED) starting after [from] and at or before [to]: reminders. */
+    suspend fun startingBetween(from: Instant, to: Instant): List<Job>
+
+    /** Jobs the provider should have reached by [startedBy] (SCHEDULED, WORKER_ASSIGNED or ON_THE_WAY): late checks. */
+    suspend fun notArrivedBy(startedBy: Instant): List<Job>
+
     /** The job's history, oldest first. */
     suspend fun history(jobId: Uuid): List<StatusChange>
 
@@ -125,6 +131,9 @@ interface LateCheckRepository {
     /** The job's open check, if any. */
     suspend fun openFor(jobId: Uuid): LateCheck?
 
+    /** The job's most recent check, open or closed. */
+    suspend fun latestFor(jobId: Uuid): LateCheck?
+
     /** All open checks, oldest first (the admin queue). */
     suspend fun openChecks(): List<LateCheck>
 
@@ -163,6 +172,9 @@ interface ProviderRepository {
 
     /** Whether the provider offers [categoryId] (`provider_services`). */
     suspend fun offers(providerId: Uuid, categoryId: Uuid): Boolean
+
+    /** The user who owns [providerId]. */
+    suspend fun ownerOf(providerId: Uuid): Uuid?
 
     /** The user's active provider membership, or null. */
     suspend fun membership(userId: Uuid): ProviderMembership?
