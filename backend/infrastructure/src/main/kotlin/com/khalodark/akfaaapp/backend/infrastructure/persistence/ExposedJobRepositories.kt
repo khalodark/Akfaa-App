@@ -5,6 +5,7 @@ import com.khalodark.akfaaapp.backend.application.jobs.DisputeRepository
 import com.khalodark.akfaaapp.backend.application.jobs.DisputeStatus
 import com.khalodark.akfaaapp.backend.application.jobs.HistoryActor
 import com.khalodark.akfaaapp.backend.application.jobs.Job
+import com.khalodark.akfaaapp.backend.application.jobs.JobListFilter
 import com.khalodark.akfaaapp.backend.application.jobs.JobRepository
 import com.khalodark.akfaaapp.backend.application.jobs.LateCheck
 import com.khalodark.akfaaapp.backend.application.jobs.LateCheckOutcome
@@ -24,6 +25,7 @@ import com.khalodark.akfaaapp.backend.application.jobs.QuoteRepository
 import com.khalodark.akfaaapp.backend.application.jobs.QuoteStatus
 import com.khalodark.akfaaapp.backend.application.jobs.Rating
 import com.khalodark.akfaaapp.backend.application.jobs.RatingRepository
+import com.khalodark.akfaaapp.backend.application.jobs.Reserved
 import com.khalodark.akfaaapp.backend.application.jobs.Sanction
 import com.khalodark.akfaaapp.backend.application.jobs.StatusChange
 import com.khalodark.akfaaapp.backend.application.jobs.Transactor
@@ -48,6 +50,9 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.notInList
+import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.sum
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.max
@@ -133,6 +138,38 @@ class ExposedJobRepository(private val database: Database) : JobRepository {
 
     override suspend fun findById(id: Uuid): Job? = suspendTransaction(db = database) {
         JobsTable.selectAll().where { JobsTable.id eq id }.singleOrNull()?.toJob()
+    }
+
+    override suspend fun nextPublicCode(): String = suspendTransaction(db = database) {
+        val number = exec("SELECT nextval('job_public_code_seq')") { rows -> rows.next(); rows.getLong(1) }
+        "AK-$number"
+    }
+
+    override suspend fun list(filter: JobListFilter, before: Uuid?, limit: Int): List<Job> = suspendTransaction(db = database) {
+        var condition: Op<Boolean> = Op.TRUE
+        filter.customerId?.let { condition = condition and (JobsTable.customerId eq it) }
+        filter.providerId?.let { condition = condition and (JobsTable.providerId eq it) }
+        filter.workerId?.let { condition = condition and (JobsTable.assignedWorkerId eq it) }
+        filter.status?.let { condition = condition and (JobsTable.status eq it.name) }
+        // UUIDv7 IDs sort by creation time, so the last ID of a page is the cursor.
+        before?.let { condition = condition and (JobsTable.id less it) }
+        JobsTable.selectAll().where { condition }.orderBy(JobsTable.id to SortOrder.DESC).limit(limit).map { it.toJob() }
+    }
+
+    override suspend fun reservedForCustomer(customerId: Uuid): Reserved = suspendTransaction(db = database) {
+        val discount = JobsTable.discountFils.sum()
+        val owed = JobsTable.owedFeeAppliedFils.sum()
+        val terminal = JobStatus.entries.filter { it.isTerminal }.map { it.name }
+        val row = JobsTable.select(discount, owed)
+            .where { (JobsTable.customerId eq customerId) and (JobsTable.status notInList terminal) }
+            .single()
+        Reserved(Money(row[discount] ?: 0), Money(row[owed] ?: 0))
+    }
+
+    override suspend fun hasChange(jobId: Uuid, idempotencyKey: String): Boolean = suspendTransaction(db = database) {
+        !JobHistoryTable.selectAll()
+            .where { (JobHistoryTable.jobId eq jobId) and (JobHistoryTable.idempotencyKey eq idempotencyKey) }
+            .empty()
     }
 
     override suspend fun update(job: Job): Job? = suspendTransaction(db = database) {
@@ -604,6 +641,12 @@ internal object JobProviderMembersTable : Table("provider_members") {
     val active = bool("active")
 }
 
+/** Exposed mapping of `provider_services` (V001). */
+internal object ProviderServicesTable : Table("provider_services") {
+    val providerId = uuid("provider_id")
+    val categoryId = uuid("category_id")
+}
+
 /** Exposed mapping of `provider_sanctions` (V008). */
 internal object SanctionsTable : Table("provider_sanctions") {
     val providerId = uuid("provider_id")
@@ -627,6 +670,12 @@ class ExposedProviderRepository(private val database: Database) : ProviderReposi
                 version = it[ProvidersTable.version],
             )
         }
+    }
+
+    override suspend fun offers(providerId: Uuid, categoryId: Uuid): Boolean = suspendTransaction(db = database) {
+        !ProviderServicesTable.selectAll()
+            .where { (ProviderServicesTable.providerId eq providerId) and (ProviderServicesTable.categoryId eq categoryId) }
+            .empty()
     }
 
     override suspend fun membership(userId: Uuid): ProviderMembership? = suspendTransaction(db = database) {

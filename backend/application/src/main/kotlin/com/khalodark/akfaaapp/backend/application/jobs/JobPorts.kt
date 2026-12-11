@@ -1,6 +1,8 @@
 package com.khalodark.akfaaapp.backend.application.jobs
 
+import com.khalodark.akfaaapp.shared.domain.job.JobStatus
 import com.khalodark.akfaaapp.shared.domain.money.CustomerLedgerEntry
+import com.khalodark.akfaaapp.shared.domain.money.Money
 import com.khalodark.akfaaapp.shared.domain.money.ProviderLedgerEntry
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -14,6 +16,17 @@ interface Transactor {
     suspend fun <T> transaction(block: suspend () -> T): T
 }
 
+/** Which jobs a list shows; exactly one of the IDs is set, or none for the admin's list of all jobs. */
+data class JobListFilter(
+    val customerId: Uuid? = null,
+    val providerId: Uuid? = null,
+    val workerId: Uuid? = null,
+    val status: JobStatus? = null,
+)
+
+/** Amounts a customer's open jobs have already set aside from their ledger. */
+data class Reserved(val discount: Money, val owedFee: Money)
+
 /** Port: jobs and their append-only history. */
 interface JobRepository {
     /** Inserts a new job (version 0). */
@@ -22,11 +35,26 @@ interface JobRepository {
     /** The job with [id], or null. */
     suspend fun findById(id: Uuid): Job?
 
+    /** A new human-readable code such as `AK-2041`. */
+    suspend fun nextPublicCode(): String
+
+    /**
+     * Jobs visible in a list, newest first: a customer's own, a provider's, or a worker's assigned ones.
+     * [before] is the cursor (the last ID of the previous page).
+     */
+    suspend fun list(filter: JobListFilter, before: Uuid?, limit: Int): List<Job>
+
+    /** Discount and owed fee already reserved by the customer's open (non-terminal) jobs. */
+    suspend fun reservedForCustomer(customerId: Uuid): Reserved
+
     /** Saves [job] if the stored version is still [Job.version]; returns it with the next version, or null on a conflict. */
     suspend fun update(job: Job): Job?
 
     /** Appends a history row; false if a row with the same job and idempotency key already exists. */
     suspend fun recordChange(change: StatusChange): Boolean
+
+    /** Whether a history row with this idempotency key exists for the job (a retried event). */
+    suspend fun hasChange(jobId: Uuid, idempotencyKey: String): Boolean
 
     /** The job's history, oldest first. */
     suspend fun history(jobId: Uuid): List<StatusChange>
@@ -121,6 +149,9 @@ interface ProviderRepository {
     /** The provider, or null. */
     suspend fun findById(id: Uuid): ProviderAccount?
 
+    /** Whether the provider offers [categoryId] (`provider_services`). */
+    suspend fun offers(providerId: Uuid, categoryId: Uuid): Boolean
+
     /** The user's active provider membership, or null. */
     suspend fun membership(userId: Uuid): ProviderMembership?
 
@@ -129,4 +160,10 @@ interface ProviderRepository {
 
     /** Records a sanction. */
     suspend fun addSanction(sanction: Sanction)
+}
+
+/** Port: what the job rules need from chat (the chat store arrives in M5). */
+fun interface JobMessages {
+    /** Whether the provider side sent the customer a message on [jobId] at or after [since] (customer-not-home rule). */
+    suspend fun providerMessagedSince(jobId: Uuid, since: Instant): Boolean
 }

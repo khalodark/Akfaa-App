@@ -4,6 +4,7 @@ import com.khalodark.akfaaapp.backend.application.jobs.Dispute
 import com.khalodark.akfaaapp.backend.application.jobs.DisputeStatus
 import com.khalodark.akfaaapp.backend.application.jobs.HistoryActor
 import com.khalodark.akfaaapp.backend.application.jobs.Job
+import com.khalodark.akfaaapp.backend.application.jobs.JobListFilter
 import com.khalodark.akfaaapp.backend.application.jobs.LateCheckOutcome
 import com.khalodark.akfaaapp.backend.application.jobs.Party
 import com.khalodark.akfaaapp.backend.application.jobs.Proposal
@@ -269,5 +270,47 @@ class ExposedJobRepositoriesTest {
         assertEquals(ProviderStatus.SUSPENDED, suspended.status)
         assertNull(providers.setStatus(account, ProviderStatus.BLOCKED, null, now), "stale version")
         providers.addSanction(Sanction(provider, SanctionKind.SUSPENSION, "3 no-shows in 30 days", SanctionSource.AUTO, now))
+    }
+
+    @Test
+    fun `public codes are unique and readable`() = runTest {
+        val codes = (1..3).map { jobs.nextPublicCode() }
+        assertEquals(3, codes.toSet().size)
+        assertTrue(codes.all { Regex("AK-\\d{4,}").matches(it) }, codes.toString())
+    }
+
+    @Test
+    fun `lists show a caller's jobs newest first with a cursor`() = runTest {
+        val created = (1..3).map { jobs.create(newJob(code = "AK-L$it")) }
+        val worker = Uuid.generateV7()
+
+        val firstPage = jobs.list(JobListFilter(customerId = customer), before = null, limit = 2)
+        assertEquals(created.reversed().take(2).map { it.id }, firstPage.map { it.id })
+        val secondPage = jobs.list(JobListFilter(customerId = customer), before = firstPage.last().id, limit = 2)
+        assertEquals(listOf(created[0].id), secondPage.map { it.id })
+        assertEquals(3, jobs.list(JobListFilter(providerId = provider), null, 10).size)
+        assertEquals(emptyList(), jobs.list(JobListFilter(workerId = worker), null, 10))
+        assertEquals(emptyList(), jobs.list(JobListFilter(providerId = provider, status = JobStatus.PAID), null, 10))
+    }
+
+    @Test
+    fun `reservations count only the customer's open jobs`() = runTest {
+        jobs.create(newJob(code = "AK-R1").copy(discount = Money(2_500), owedFeeApplied = Money(5_000)))
+        jobs.create(newJob(code = "AK-R2", status = JobStatus.CANCELLED_BY_CUSTOMER).copy(discount = Money(1_000)))
+        val reserved = jobs.reservedForCustomer(customer)
+        assertEquals(Money(2_500), reserved.discount)
+        assertEquals(Money(5_000), reserved.owedFee)
+    }
+
+    @Test
+    fun `a recorded idempotency key is found and services offered are read`() = runTest {
+        val job = jobs.create(newJob())
+        jobs.recordChange(StatusChange(job.id, JobStatus.REQUESTED, JobStatus.REQUESTED, owner, HistoryActor.PROVIDER, now, now, idempotencyKey = "evt-9"))
+        assertTrue(jobs.hasChange(job.id, "evt-9"))
+        assertFalse(jobs.hasChange(job.id, "evt-10"))
+
+        assertFalse(providers.offers(provider, category))
+        execute("INSERT INTO provider_services (provider_id, category_id) VALUES ('$provider', '$category')")
+        assertTrue(providers.offers(provider, category))
     }
 }
