@@ -629,6 +629,7 @@ internal object ProvidersTable : Table("providers") {
     val type = text("type")
     val status = text("status")
     val statusReason = text("status_reason").nullable()
+    val verifiedBadge = bool("verified_badge")
     val version = integer("version")
     val updatedAt = timestampWithTimeZone("updated_at")
 }
@@ -670,6 +671,10 @@ class ExposedProviderRepository(private val database: Database) : ProviderReposi
                 version = it[ProvidersTable.version],
             )
         }
+    }
+
+    override suspend fun setVerified(providerId: Uuid, verified: Boolean): Boolean = suspendTransaction(db = database) {
+        ProvidersTable.update({ ProvidersTable.id eq providerId }) { it[verifiedBadge] = verified } == 1
     }
 
     override suspend fun offers(providerId: Uuid, categoryId: Uuid): Boolean = suspendTransaction(db = database) {

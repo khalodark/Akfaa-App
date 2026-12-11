@@ -149,6 +149,9 @@ interface ProviderRepository {
     /** The provider, or null. */
     suspend fun findById(id: Uuid): ProviderAccount?
 
+    /** Sets or clears the provider's verified badge; false if the provider does not exist. */
+    suspend fun setVerified(providerId: Uuid, verified: Boolean): Boolean
+
     /** Whether the provider offers [categoryId] (`provider_services`). */
     suspend fun offers(providerId: Uuid, categoryId: Uuid): Boolean
 

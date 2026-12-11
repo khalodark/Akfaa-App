@@ -188,6 +188,13 @@ class InMemoryProviderRepository : ProviderRepository {
     }
 
     val services = mutableSetOf<Pair<Uuid, Uuid>>()
+    val verified = mutableSetOf<Uuid>()
+
+    override suspend fun setVerified(providerId: Uuid, verified: Boolean): Boolean {
+        if (providerId !in providers) return false
+        if (verified) this.verified += providerId else this.verified -= providerId
+        return true
+    }
 
     override suspend fun findById(id: Uuid) = providers[id]
     override suspend fun offers(providerId: Uuid, categoryId: Uuid) = (providerId to categoryId) in services

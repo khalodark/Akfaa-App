@@ -313,4 +313,18 @@ class ExposedJobRepositoriesTest {
         execute("INSERT INTO provider_services (provider_id, category_id) VALUES ('$provider', '$category')")
         assertTrue(providers.offers(provider, category))
     }
+
+    @Test
+    fun `the verified badge is set and cleared`() = runTest {
+        fun badge() = database.dataSource.connection.use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT verified_badge FROM providers WHERE id = '$provider'").use { it.next(); it.getBoolean(1) }
+            }
+        }
+        assertTrue(providers.setVerified(provider, true))
+        assertTrue(badge())
+        assertTrue(providers.setVerified(provider, false))
+        assertFalse(badge())
+        assertFalse(providers.setVerified(Uuid.generateV7(), true))
+    }
 }
