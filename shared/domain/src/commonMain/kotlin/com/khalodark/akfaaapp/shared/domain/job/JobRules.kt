@@ -47,6 +47,7 @@ data class JobRules(
     val noShowSuspendWindow: Duration = 30.days,
     val arrivalRadiusMetres: Double = 150.0,
     val proposalLifetime: Duration = 24.hours,
+    val paymentConfirmWindow: Duration = 24.hours,
 ) {
     /**
      * Whether a job in [status] may still be cancelled at [now]. Requests under negotiation always can;
@@ -57,6 +58,12 @@ data class JobRules(
         JobStatus.SCHEDULED, JobStatus.WORKER_ASSIGNED -> scheduledStart - now >= cancelCutoff
         else -> false
     }
+
+    /** When an unanswered cash payment counts as confirmed: [paymentConfirmWindow] after the receipt (approved 2026-12-11). */
+    fun paymentAutoConfirmAt(cashReceivedAt: Instant): Instant = cashReceivedAt + paymentConfirmWindow
+
+    /** Whether the customer's time to confirm or dispute a cash payment is over. */
+    fun isPaymentAutoConfirmed(cashReceivedAt: Instant, now: Instant): Boolean = now >= paymentAutoConfirmAt(cashReceivedAt)
 
     /** A proposal expires after [proposalLifetime] or at the cancellation cutoff, whichever is first (O-1). */
     fun checkProposal(proposedStart: Instant, now: Instant): ProposalCheck {

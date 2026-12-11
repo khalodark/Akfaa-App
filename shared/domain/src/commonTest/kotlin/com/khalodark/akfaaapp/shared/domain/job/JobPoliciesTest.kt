@@ -106,4 +106,12 @@ class JobPoliciesTest {
         assertTrue(rules.shouldSuspend(listOf(now - 29.days, now - 1.days, now), now))
         assertFalse(rules.shouldSuspend(listOf(now - 30.days, now - 1.days, now), now))
     }
+
+    @Test
+    fun `a payment the customer does not answer counts as confirmed 24 hours after the cash receipt`() {
+        val cash = Instant.parse("2026-12-20T10:00:00Z")
+        assertEquals(cash + 24.hours, rules.paymentAutoConfirmAt(cash))
+        assertFalse(rules.isPaymentAutoConfirmed(cash, cash + 24.hours - 1.minutes))
+        assertTrue(rules.isPaymentAutoConfirmed(cash, cash + 24.hours))
+    }
 }
