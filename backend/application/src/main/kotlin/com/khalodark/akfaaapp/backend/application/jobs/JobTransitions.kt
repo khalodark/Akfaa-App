@@ -77,6 +77,14 @@ internal class JobTransitions(private val deps: JobDeps) {
                 is Transition.Allowed -> save(job, change(job, transition.to), source)
             }
 
+        /** Null when the state machine lets [actor] apply [event] to [job]; otherwise the refusal. */
+        fun refusal(job: Job, event: JobEvent, actor: JobActor): JobOutcome<Nothing>? =
+            when (JobStateMachine.transition(job.status, event, actor)) {
+                Transition.NotFromStatus, Transition.Frozen -> JobOutcome.Conflict(job)
+                Transition.RoleNotAllowed -> JobOutcome.Forbidden
+                is Transition.Allowed -> null
+            }
+
         /** Saves [updated] (read as [before]) and records the change; used directly when the status may stay the same. */
         suspend fun save(before: Job, updated: Job, source: ChangeSource): JobOutcome<Job> {
             val saved = deps.jobs.update(updated) ?: return JobOutcome.Conflict(deps.jobs.findById(before.id) ?: before)
