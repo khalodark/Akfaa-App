@@ -53,6 +53,9 @@ interface JobRepository {
     /** Appends a history row; false if a row with the same job and idempotency key already exists. */
     suspend fun recordChange(change: StatusChange): Boolean
 
+    /** Completed jobs whose cash was received at or before [receivedBefore] and that the customer has not confirmed. */
+    suspend fun awaitingConfirmation(receivedBefore: Instant): List<Job>
+
     /** Whether a history row with this idempotency key exists for the job (a retried event). */
     suspend fun hasChange(jobId: Uuid, idempotencyKey: String): Boolean
 

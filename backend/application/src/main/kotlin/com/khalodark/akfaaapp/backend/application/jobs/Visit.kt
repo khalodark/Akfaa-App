@@ -5,6 +5,7 @@ import com.khalodark.akfaaapp.shared.domain.geo.GeoPoint
 import com.khalodark.akfaaapp.shared.domain.job.JobActor
 import com.khalodark.akfaaapp.shared.domain.job.JobEvent
 import com.khalodark.akfaaapp.shared.domain.job.JobRules
+import com.khalodark.akfaaapp.shared.domain.job.JobStatus
 import com.khalodark.akfaaapp.shared.domain.job.NotHomeCheck
 import com.khalodark.akfaaapp.shared.domain.money.CustomerLedgerEntry
 import com.khalodark.akfaaapp.shared.domain.money.Money
@@ -228,6 +229,33 @@ class DecideQuote(private val deps: JobDeps) {
                 check(deps.quotes.decide(pending.id, QuoteStatus.PENDING, if (approve) QuoteStatus.APPROVED else QuoteStatus.REJECTED, now))
             }
             moved
+        }
+    }
+}
+
+/** Statuses in which a cash payment may wait for the customer's confirmation. */
+val AWAITING_CONFIRMATION = setOf(JobStatus.COMPLETED, JobStatus.QUOTE_REJECTED)
+
+/**
+ * System job (M4 scheduler): a cash payment the customer neither confirmed nor disputed within
+ * [JobRules.paymentConfirmWindow] counts as confirmed, and the job becomes PAID with its settlement
+ * (approved 2026-12-11). Each job is settled in its own transaction. Returns how many became PAID.
+ */
+class AutoConfirmPayments(private val deps: JobDeps) {
+    private val transitions = JobTransitions(deps)
+
+    suspend operator fun invoke(): Int {
+        val rules = transitions.rules() ?: return 0
+        val now = deps.clock.now()
+        return deps.jobs.awaitingConfirmation(now - rules.paymentConfirmWindow).count { candidate ->
+            transitions.inTransaction {
+                val job = deps.jobs.findById(candidate.id)
+                val cash = job?.cashReceivedAt
+                if (job == null || cash == null || job.paymentConfirmedAt != null || job.status !in AWAITING_CONFIRMATION) return@inTransaction false
+                if (!rules.isPaymentAutoConfirmed(cash, now)) return@inTransaction false
+                val source = ChangeSource(JobActor.SYSTEM, null, now, reason = "payment_auto_confirmed")
+                payment(deps, job.copy(paymentConfirmedAt = now), job, source, rules) is JobOutcome.Done
+            }
         }
     }
 }

@@ -176,4 +176,21 @@ class BookingTest {
         val job = scheduled(world.freelancer)
         assertEquals(JobOutcome.Rejected(JobRule.NOT_A_COMPANY), assign(world.freelancerOwner, job.id, world.freelancerOwner.userId))
     }
+
+    @Test
+    fun `the owner re-assigns a worker until the job is on the way`() = runTest {
+        val second = com.khalodark.akfaaapp.backend.application.auth.Principal(
+            kotlin.uuid.Uuid.generateV7(), kotlin.uuid.Uuid.generateV7(),
+            com.khalodark.akfaaapp.backend.application.auth.ClientApp.PROVIDER, setOf(com.khalodark.akfaaapp.backend.application.auth.Role.PROVIDER_WORKER),
+        )
+        world.providers.members[second.userId] = ProviderMembership(world.company.id, second.userId, owner = false)
+        val job = scheduled(start = now + 1.days)
+        assign(world.owner, job.id, world.worker.userId)
+        assertEquals(second.userId, assertIs<JobOutcome.Done<Job>>(assign(world.owner, job.id, second.userId)).value.assignedWorkerId)
+        assertEquals(null, world.deps.access.actorFor(world.worker, world.jobs.findById(job.id)!!), "the first worker no longer sees it")
+
+        world.clock.advanceBy(1.days)
+        RecordJobEvent(world.deps)(second, job.id, FieldEvent(FieldEventType.ON_THE_WAY, now, world.home))
+        assertIs<JobOutcome.Conflict>(assign(world.owner, job.id, world.worker.userId))
+    }
 }

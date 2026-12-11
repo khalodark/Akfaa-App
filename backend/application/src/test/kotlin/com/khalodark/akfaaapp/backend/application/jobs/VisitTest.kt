@@ -209,4 +209,39 @@ class VisitTest {
         assertEquals(JobOutcome.Forbidden, confirm(world.freelancerOwner, job.id))
         assertIs<JobOutcome.Conflict>(confirm(world.customer, job.id), "nothing to confirm before completion")
     }
+
+    @Test
+    fun `an unanswered cash payment becomes paid 24 hours after the receipt`() = runTest {
+        val job = visitDay()
+        done(step(job, FieldEventType.ON_THE_WAY))
+        done(step(job, FieldEventType.ARRIVED))
+        done(step(job, FieldEventType.COMPLETED))
+        done(step(job, FieldEventType.CASH_RECEIVED, amount = Money(5_000)))
+        val autoConfirm = AutoConfirmPayments(world.deps)
+
+        world.clock.advanceBy(23.hours)
+        assertEquals(0, autoConfirm())
+        world.clock.advanceBy(1.hours)
+        assertEquals(1, autoConfirm())
+
+        val paid = world.jobs.findById(job.id)!!
+        assertEquals(JobStatus.PAID, paid.status)
+        assertEquals(now, paid.paymentConfirmedAt)
+        assertEquals(HistoryActor.SYSTEM, world.jobs.history(job.id).last().actor)
+        assertEquals(listOf(ProviderLedgerEntry(LedgerEntryType.COMMISSION_DUE, Money(-1_000), now + 3.days)), world.ledger.providerEntries(world.freelancer.id))
+        assertEquals(0, autoConfirm(), "nothing left to confirm")
+    }
+
+    @Test
+    fun `a dispute inside the 24 hours stops the automatic confirmation`() = runTest {
+        val job = visitDay()
+        done(step(job, FieldEventType.ON_THE_WAY))
+        done(step(job, FieldEventType.ARRIVED))
+        done(step(job, FieldEventType.COMPLETED))
+        done(step(job, FieldEventType.CASH_RECEIVED, amount = Money(5_000)))
+        done(OpenDispute(world.deps)(world.customer, job.id, "I paid less than that"))
+        world.clock.advanceBy(25.hours)
+        assertEquals(0, AutoConfirmPayments(world.deps)())
+        assertEquals(JobStatus.DISPUTED, world.jobs.findById(job.id)!!.status)
+    }
 }

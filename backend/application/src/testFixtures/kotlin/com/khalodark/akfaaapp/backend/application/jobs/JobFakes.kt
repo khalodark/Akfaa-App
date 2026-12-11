@@ -47,6 +47,10 @@ class InMemoryJobRepository : JobRepository {
         return true
     }
 
+    override suspend fun awaitingConfirmation(receivedBefore: Instant) = jobs.values.filter { job ->
+        job.status in AWAITING_CONFIRMATION && job.paymentConfirmedAt == null && job.cashReceivedAt?.let { it <= receivedBefore } == true
+    }
+
     override suspend fun hasChange(jobId: Uuid, idempotencyKey: String) = changes.any { it.jobId == jobId && it.idempotencyKey == idempotencyKey }
     override suspend fun history(jobId: Uuid) = changes.filter { it.jobId == jobId }
 

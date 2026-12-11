@@ -342,4 +342,13 @@ class ExposedJobRepositoriesTest {
         disputes.resolve(dispute.id, owner, "ok", now)
         assertEquals(emptyList(), disputes.openDisputes())
     }
+
+    @Test
+    fun `completed jobs with an unconfirmed cash receipt are found by receipt time`() = runTest {
+        val due = jobs.create(newJob(code = "AK-C1", status = JobStatus.COMPLETED).copy(cashReceivedAt = now - 25.hours))
+        jobs.create(newJob(code = "AK-C2", status = JobStatus.COMPLETED).copy(cashReceivedAt = now - 1.hours))
+        jobs.create(newJob(code = "AK-C3", status = JobStatus.COMPLETED).copy(cashReceivedAt = now - 30.hours, paymentConfirmedAt = now))
+        jobs.create(newJob(code = "AK-C4", status = JobStatus.DISPUTED).copy(cashReceivedAt = now - 30.hours))
+        assertEquals(listOf(due.id), jobs.awaitingConfirmation(now - 24.hours).map { it.id })
+    }
 }

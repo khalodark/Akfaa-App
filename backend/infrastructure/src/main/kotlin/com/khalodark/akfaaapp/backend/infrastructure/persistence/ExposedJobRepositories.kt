@@ -4,6 +4,7 @@ import com.khalodark.akfaaapp.backend.application.jobs.Dispute
 import com.khalodark.akfaaapp.backend.application.jobs.DisputeRepository
 import com.khalodark.akfaaapp.backend.application.jobs.DisputeStatus
 import com.khalodark.akfaaapp.backend.application.jobs.HistoryActor
+import com.khalodark.akfaaapp.backend.application.jobs.AWAITING_CONFIRMATION
 import com.khalodark.akfaaapp.backend.application.jobs.Job
 import com.khalodark.akfaaapp.backend.application.jobs.JobListFilter
 import com.khalodark.akfaaapp.backend.application.jobs.JobRepository
@@ -49,6 +50,7 @@ import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.Op
@@ -164,6 +166,14 @@ class ExposedJobRepository(private val database: Database) : JobRepository {
             .where { (JobsTable.customerId eq customerId) and (JobsTable.status notInList terminal) }
             .single()
         Reserved(Money(row[discount] ?: 0), Money(row[owed] ?: 0))
+    }
+
+    override suspend fun awaitingConfirmation(receivedBefore: Instant): List<Job> = suspendTransaction(db = database) {
+        JobsTable.selectAll().where {
+            (JobsTable.status inList AWAITING_CONFIRMATION.map { it.name }) and
+                JobsTable.paymentConfirmedAt.isNull() and
+                (JobsTable.cashReceivedAt lessEq receivedBefore.toOffsetDateTime())
+        }.orderBy(JobsTable.id).map { it.toJob() }
     }
 
     override suspend fun hasChange(jobId: Uuid, idempotencyKey: String): Boolean = suspendTransaction(db = database) {
