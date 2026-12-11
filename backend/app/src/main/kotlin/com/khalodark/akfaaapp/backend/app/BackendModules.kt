@@ -1,5 +1,52 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.application.jobs.RequestVisit
+import com.khalodark.akfaaapp.backend.application.jobs.CounterPropose
+import com.khalodark.akfaaapp.backend.application.jobs.AcceptProposal
+import com.khalodark.akfaaapp.backend.application.jobs.DeclineRequest
+import com.khalodark.akfaaapp.backend.application.jobs.CancelJob
+import com.khalodark.akfaaapp.backend.application.jobs.AssignWorker
+import com.khalodark.akfaaapp.backend.application.jobs.RecordJobEvent
+import com.khalodark.akfaaapp.backend.application.jobs.SendQuote
+import com.khalodark.akfaaapp.backend.application.jobs.DecideQuote
+import com.khalodark.akfaaapp.backend.application.jobs.ConfirmPayment
+import com.khalodark.akfaaapp.backend.application.jobs.ReportProviderNoShow
+import com.khalodark.akfaaapp.backend.application.jobs.RateJob
+import com.khalodark.akfaaapp.backend.application.jobs.OpenDispute
+import com.khalodark.akfaaapp.backend.application.jobs.ResolveLateCheck
+import com.khalodark.akfaaapp.backend.application.jobs.ResolveDispute
+import com.khalodark.akfaaapp.backend.application.jobs.DecideProvider
+import com.khalodark.akfaaapp.backend.application.jobs.RecordCliqPayment
+import com.khalodark.akfaaapp.backend.application.jobs.RecordAdjustment
+import com.khalodark.akfaaapp.backend.application.jobs.ProviderBalanceQuery
+import com.khalodark.akfaaapp.backend.application.jobs.JobQueries
+import com.khalodark.akfaaapp.backend.application.jobs.AdminQueries
+import com.khalodark.akfaaapp.backend.application.jobs.AutoConfirmPayments
+import org.koin.core.module.dsl.singleOf
+import com.khalodark.akfaaapp.backend.api.jobs.JobEndpoints
+import com.khalodark.akfaaapp.backend.application.jobs.AuditLog
+import com.khalodark.akfaaapp.backend.application.jobs.DisputeRepository
+import com.khalodark.akfaaapp.backend.application.jobs.JobDeps
+import com.khalodark.akfaaapp.backend.application.jobs.JobEventPublisher
+import com.khalodark.akfaaapp.backend.application.jobs.JobMessages
+import com.khalodark.akfaaapp.backend.application.jobs.JobRepository
+import com.khalodark.akfaaapp.backend.application.jobs.LateCheckRepository
+import com.khalodark.akfaaapp.backend.application.jobs.LedgerRepository
+import com.khalodark.akfaaapp.backend.application.jobs.ProposalRepository
+import com.khalodark.akfaaapp.backend.application.jobs.ProviderRepository
+import com.khalodark.akfaaapp.backend.application.jobs.QuoteRepository
+import com.khalodark.akfaaapp.backend.application.jobs.RatingRepository
+import com.khalodark.akfaaapp.backend.application.jobs.Transactor
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedAuditLog
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedDisputeRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedJobRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedLateCheckRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedLedgerRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedProposalRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedProviderRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedQuoteRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedRatingRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedTransactor
 import com.khalodark.akfaaapp.backend.api.auth.AuthEndpoints
 import com.khalodark.akfaaapp.backend.api.auth.JwtAccessTokens
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
@@ -72,6 +119,7 @@ fun backendModules(config: AppConfig): List<Module> = listOf(
     persistenceModule(config),
     schedulingModule(),
     authModule(config),
+    jobsModule(),
 )
 
 /** Sign-in: OTP challenges, sessions and access tokens (docs/SECURITY.md §2). */
@@ -116,6 +164,49 @@ private fun authModule(config: AppConfig) = module {
     single { Logout(get(), get()) }
     single { CompleteProfile(get(), get()) }
     single { AuthEndpoints(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+}
+
+/** Job workflows (Phase 7): Exposed repositories behind the job ports, the use cases and their routes. */
+private fun jobsModule() = module {
+    single<Transactor> { ExposedTransactor(get()) }
+    single<JobRepository> { ExposedJobRepository(get()) }
+    single<ProposalRepository> { ExposedProposalRepository(get()) }
+    single<QuoteRepository> { ExposedQuoteRepository(get()) }
+    single<LedgerRepository> { ExposedLedgerRepository(get()) }
+    single<LateCheckRepository> { ExposedLateCheckRepository(get()) }
+    single<DisputeRepository> { ExposedDisputeRepository(get()) }
+    single<RatingRepository> { ExposedRatingRepository(get()) }
+    single<ProviderRepository> { ExposedProviderRepository(get()) }
+    single<AuditLog> { ExposedAuditLog(get()) }
+    // Pending M5: realtime and push replace this no-op; job changes are only stored until then.
+    single<JobEventPublisher> { JobEventPublisher { } }
+    // Pending M5: chat is not built yet, so "customer not home" is refused (no message can have been sent).
+    single<JobMessages> { JobMessages { _, _ -> false } }
+    single { JobDeps(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    // Each use case is its own definition, so the graph check sees every constructor.
+    singleOf(::RequestVisit)
+    singleOf(::CounterPropose)
+    singleOf(::AcceptProposal)
+    singleOf(::DeclineRequest)
+    singleOf(::CancelJob)
+    singleOf(::AssignWorker)
+    singleOf(::RecordJobEvent)
+    singleOf(::SendQuote)
+    singleOf(::DecideQuote)
+    singleOf(::ConfirmPayment)
+    singleOf(::ReportProviderNoShow)
+    singleOf(::RateJob)
+    singleOf(::OpenDispute)
+    singleOf(::ResolveLateCheck)
+    singleOf(::ResolveDispute)
+    singleOf(::DecideProvider)
+    singleOf(::RecordCliqPayment)
+    singleOf(::RecordAdjustment)
+    singleOf(::ProviderBalanceQuery)
+    singleOf(::JobQueries)
+    singleOf(::AdminQueries)
+    singleOf(::AutoConfirmPayments)
+    singleOf(::JobEndpoints)
 }
 
 private fun schedulingModule() = module {
