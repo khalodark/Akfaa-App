@@ -99,11 +99,12 @@ object JobStateMachine {
     /** Whether [actor] may apply [event] to a job in [from], and where it leads. */
     fun transition(from: JobStatus, event: JobEvent, actor: JobActor): Transition {
         if (event is JobEvent.ResolveDispute) return resolve(from, event, actor)
-        if (from == DISPUTED) return Transition.Frozen
         val rule = rules.getValue(event)
+        // Role first: a role that may never do this event is refused the same way whatever the status.
         return when {
-            from !in rule.from -> Transition.NotFromStatus
             actor !in rule.actors -> Transition.RoleNotAllowed
+            from == DISPUTED -> Transition.Frozen
+            from !in rule.from -> Transition.NotFromStatus
             else -> Transition.Allowed(rule.to)
         }
     }

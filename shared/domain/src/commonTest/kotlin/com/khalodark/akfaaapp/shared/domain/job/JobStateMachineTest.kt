@@ -43,12 +43,13 @@ class JobStateMachineTest {
         JobEvent.OpenDispute to Rule(JobStatus.entries.toSet() - terminal - AI_INTAKE - DISPUTED, DISPUTED, setOf(CUSTOMER, PROVIDER_OWNER)),
     )
 
+    /** Role first, so a role that may never do an event is refused the same way in every status. */
     private fun expected(status: JobStatus, event: JobEvent, role: JobActor): Transition {
-        if (status == DISPUTED) return Transition.Frozen
         val rule = table.getValue(event)
         return when {
-            status !in rule.from -> Transition.NotFromStatus
             role !in rule.roles -> Transition.RoleNotAllowed
+            status == DISPUTED -> Transition.Frozen
+            status !in rule.from -> Transition.NotFromStatus
             else -> Transition.Allowed(rule.to)
         }
     }
