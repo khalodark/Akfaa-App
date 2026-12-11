@@ -12,7 +12,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /** True for an admin signed in to the admin app; the backend's only test for admin actions. */
-internal fun Principal.isAdmin(): Boolean = app == ClientApp.ADMIN && Role.ADMIN in roles
+fun Principal.isAdmin(): Boolean = app == ClientApp.ADMIN && Role.ADMIN in roles
 
 /** Writes one audit row for an admin action. */
 internal suspend fun JobDeps.audit(principal: Principal, action: String, entity: String, entityId: Uuid, detail: String? = null) =
