@@ -1,5 +1,13 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.application.jobs.JobSchedules
+import com.khalodark.akfaaapp.backend.application.jobs.RetentionPurges
+import com.khalodark.akfaaapp.backend.application.notifications.NotificationInbox
+import com.khalodark.akfaaapp.backend.application.notifications.Notifier
+import com.khalodark.akfaaapp.backend.application.notifications.PushSender
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedNotificationInbox
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedRetentionPurges
+import org.koin.core.qualifier.named
 import com.khalodark.akfaaapp.backend.application.jobs.RequestVisit
 import com.khalodark.akfaaapp.backend.application.jobs.CounterPropose
 import com.khalodark.akfaaapp.backend.application.jobs.AcceptProposal
@@ -207,6 +215,23 @@ private fun jobsModule() = module {
     singleOf(::AdminQueries)
     singleOf(::AutoConfirmPayments)
     singleOf(::JobEndpoints)
+
+    // M4: notifications and the scheduler's job-workflow work.
+    single<NotificationInbox> { ExposedNotificationInbox(get()) }
+    // Pending: no FCM/APNs integration yet, so pushes are dropped; the inbox row is still stored.
+    single<PushSender> { PushSender { } }
+    single {
+        val log = LoggerFactory.getLogger(Notifier::class.java)
+        Notifier(get(), get()) { cause -> log.warn("Push delivery failed: {}", cause.javaClass.simpleName) }
+    }
+    single<RetentionPurges> { ExposedRetentionPurges(get()) }
+    single { JobSchedules(get(), get(), get()) }
+    single<ScheduledJob>(named("jobs.expire_proposals")) { get<JobSchedules>().expireProposals }
+    single<ScheduledJob>(named("jobs.reminders")) { get<JobSchedules>().reminders }
+    single<ScheduledJob>(named("jobs.late_checks")) { get<JobSchedules>().lateChecks }
+    single<ScheduledJob>(named("jobs.commission_notices")) { get<JobSchedules>().commissionNotices }
+    single<ScheduledJob>(named("jobs.auto_confirm_payments")) { get<JobSchedules>().autoConfirmPayments }
+    single<ScheduledJob>(named("retention.purge")) { get<JobSchedules>().retention }
 }
 
 private fun schedulingModule() = module {
