@@ -2,6 +2,7 @@ package com.khalodark.akfaaapp.client.core.localization
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -12,6 +13,7 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LanguageSwitchViewModelTest {
+    private val scope = TestScope(UnconfinedTestDispatcher())
 
     @BeforeTest
     fun setUp() {
@@ -25,7 +27,7 @@ class LanguageSwitchViewModelTest {
 
     @Test
     fun `state lists every language and the current selection`() {
-        val viewModel = LanguageSwitchViewModel(LanguageController(initial = AppLanguage.English))
+        val viewModel = LanguageSwitchViewModel(LanguageController(InMemoryLanguagePreferences(AppLanguage.English), scope).also { scope.testScheduler.advanceUntilIdle() })
 
         assertEquals(
             LanguageSwitchUiState(languages = AppLanguage.entries, selected = AppLanguage.English),
@@ -35,7 +37,7 @@ class LanguageSwitchViewModelTest {
 
     @Test
     fun `choosing a language selects it in the controller and the state`() {
-        val controller = LanguageController()
+        val controller = LanguageController(InMemoryLanguagePreferences(), scope)
         val viewModel = LanguageSwitchViewModel(controller)
 
         viewModel.onEvent(LanguageSwitchEvent.LanguageChosen(AppLanguage.Arabic))

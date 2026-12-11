@@ -130,7 +130,9 @@ class ProblemDetailsTest {
         assertEquals(HttpStatusCode.InternalServerError, response.status)
         assertEquals("internal.unexpected", Json.parseToJsonElement(body).jsonObject.string("code"))
         assertFalse("boom" in body)
-        assertFalse("962" in body)
+        // The whole number: "962" alone also turns up in random request IDs and made this test flaky.
+        assertFalse("+962791234567" in body)
+        assertFalse("secret detail" in body)
         // Coroutine stack-trace recovery may hand over a copy, so compare type and message.
         val cause = reported.single()
         assertEquals(unexpected::class, cause::class)
@@ -149,6 +151,19 @@ class ProblemDetailsTest {
                 "request.idempotency_key_invalid" to 400,
                 "request.idempotency_key_reused" to 422,
                 "request.idempotency_in_progress" to 409,
+                "auth.phone_invalid" to 400,
+                "auth.otp_too_soon" to 429,
+                "auth.otp_rate_limited" to 429,
+                "auth.otp_locked" to 429,
+                "auth.otp_wrong" to 400,
+                "auth.otp_expired" to 400,
+                "auth.otp_not_found" to 400,
+                "auth.app_not_allowed" to 403,
+                "auth.refresh_invalid" to 401,
+                "auth.unauthenticated" to 401,
+                "account.blocked" to 403,
+                "profile.name_invalid" to 422,
+                "profile.terms_required" to 422,
                 "service.unavailable" to 503,
                 "internal.unexpected" to 500,
             ),

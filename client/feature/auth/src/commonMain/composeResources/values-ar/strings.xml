@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- خطوة رقم الهاتف -->
+    <string name="auth_welcome">أهلاً بك في %1$s</string>
+    <string name="auth_country_code_label">الرمز</string>
+    <string name="auth_phone_label">رقم الهاتف</string>
+    <string name="auth_phone_placeholder">79 123 4567</string>
+    <string name="auth_phone_supporting">يُستخدم للتحقق من حسابك</string>
+    <string name="auth_sign_in">تسجيل الدخول</string>
+    <string name="auth_phone_error_empty">أدخل رقم هاتفك المحمول</string>
+    <string name="auth_phone_error_invalid">أدخل رقم هاتف محمول أردني، مثل 079 123 4567</string>
+    <string name="auth_phone_error_not_mobile">استخدم رقم هاتف محمول يبدأ بـ 07</string>
+
+    <!-- خطوة الرمز -->
+    <string name="auth_back">رجوع</string>
+    <string name="auth_code_title">أدخل الرمز المكوّن من 6 أرقام</string>
+    <string name="auth_code_sent_to">أُرسل برسالة نصية إلى %1$s</string>
+    <string name="auth_change_number">تغيير</string>
+    <string name="auth_code_input">رمز التحقق</string>
+    <string name="auth_resend_in">إعادة إرسال الرمز خلال %1$s</string>
+    <string name="auth_resend">إعادة إرسال الرمز</string>
+    <string name="auth_code_safety">لا تشارك هذا الرمز مع أي أحد، ولا حتى مع الفنيين.</string>
+    <string name="auth_verify">تحقّق</string>
+
+    <!-- الأخطاء -->
+    <plurals name="auth_error_wrong_code">
+        <item quantity="zero">رمز خاطئ.</item>
+        <item quantity="one">رمز خاطئ. بقيت محاولة واحدة.</item>
+        <item quantity="two">رمز خاطئ. بقيت محاولتان.</item>
+        <item quantity="few">رمز خاطئ. بقيت %1$d محاولات.</item>
+        <item quantity="many">رمز خاطئ. بقيت %1$d محاولة.</item>
+        <item quantity="other">رمز خاطئ. بقيت %1$d محاولة.</item>
+    </plurals>
+    <string name="auth_error_wrong_code_last">رمز خاطئ.</string>
+    <plurals name="auth_error_try_again_in">
+        <item quantity="zero">محاولات كثيرة. حاول مرة أخرى بعد قليل.</item>
+        <item quantity="one">محاولات كثيرة. حاول مرة أخرى بعد دقيقة.</item>
+        <item quantity="two">محاولات كثيرة. حاول مرة أخرى بعد دقيقتين.</item>
+        <item quantity="few">محاولات كثيرة. حاول مرة أخرى بعد %1$d دقائق.</item>
+        <item quantity="many">محاولات كثيرة. حاول مرة أخرى بعد %1$d دقيقة.</item>
+        <item quantity="other">محاولات كثيرة. حاول مرة أخرى بعد %1$d دقيقة.</item>
+    </plurals>
+    <string name="auth_error_too_soon">أُرسل رمز للتو. انتظر قليلاً قبل طلب رمز آخر.</string>
+    <string name="auth_error_code_expired">انتهت صلاحية هذا الرمز. اطلب رمزاً جديداً.</string>
+    <string name="auth_error_no_code">لا يوجد رمز بانتظار هذا الرقم. اطلب رمزاً جديداً.</string>
+    <string name="auth_error_not_allowed">لا يمكن لهذا الرقم تسجيل الدخول إلى هذا التطبيق.</string>
+    <string name="auth_error_blocked">هذا الحساب محظور. تواصل مع الدعم.</string>
+    <string name="auth_error_no_connection">لا يوجد اتصال. تحقّق من الإنترنت وحاول مرة أخرى.</string>
+    <string name="auth_error_unexpected">حدث خطأ ما. حاول مرة أخرى.</string>
+
+    <!-- خطوة الملف الشخصي عند أول تسجيل دخول -->
+    <string name="profile_title">أنشئ حسابك</string>
+    <string name="profile_subtitle">أخبرنا باسمك ليعرف الفنيون من سيستقبلهم.</string>
+    <string name="profile_name_label">الاسم الكامل</string>
+    <string name="profile_terms">أوافق على شروط الخدمة وسياسة الخصوصية</string>
+    <string name="profile_submit">إنشاء الحساب</string>
+    <string name="profile_technician">هل أنت فني؟ حمّل تطبيق أكفاء برو.</string>
+    <string name="profile_error_name">أدخل اسمك: من 2 إلى 60 حرفاً، منها حرفان على الأقل.</string>
+    <string name="profile_error_terms">وافق على الشروط للمتابعة.</string>
+</resources>

@@ -7,6 +7,11 @@ import com.khalodark.akfaaapp.client.admin.AdminHomeScreen
 import com.khalodark.akfaaapp.client.core.designsystem.AkfaaTheme
 import com.khalodark.akfaaapp.client.core.localization.LanguageController
 import com.khalodark.akfaaapp.client.core.localization.LocalizedAppEnvironment
+import com.khalodark.akfaaapp.client.core.localization.resources.Res
+import com.khalodark.akfaaapp.client.core.localization.resources.app_name_admin
+import com.khalodark.akfaaapp.client.core.localization.resources.placeholder_admin_body
+import com.khalodark.akfaaapp.client.feature.auth.SessionGate
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
@@ -18,7 +23,12 @@ fun AdminApp(languageController: LanguageController = koinInject()) {
     val language by languageController.selectedLanguage.collectAsState()
     LocalizedAppEnvironment(language) {
         AkfaaTheme {
-            AdminHomeScreen()
+            SessionGate(
+                appName = stringResource(Res.string.app_name_admin),
+                tagline = stringResource(Res.string.placeholder_admin_body),
+            ) { _, signOut ->
+                AdminHomeScreen(onSignOut = signOut)
+            }
         }
     }
 }

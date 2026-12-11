@@ -1,12 +1,15 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.app.config.AuthConfig
 import com.khalodark.akfaaapp.backend.app.config.DatabaseConfig
 import com.khalodark.akfaaapp.backend.app.config.Environment
 import com.khalodark.akfaaapp.backend.app.config.HttpConfig
 import com.khalodark.akfaaapp.backend.app.config.SchedulerConfig
 import com.khalodark.akfaaapp.backend.app.config.SentryConfig
 import com.khalodark.akfaaapp.backend.application.scheduling.Scheduler
+import com.khalodark.akfaaapp.backend.api.auth.JwtKeys
 import com.zaxxer.hikari.HikariConfig
+import kotlin.time.Duration
 import org.koin.dsl.module
 import org.koin.test.verify.definition
 import org.koin.test.verify.injectedParameters
@@ -22,7 +25,10 @@ class BackendModulesTest {
         // none of these are single definitions in the graph.
         val configTypes = listOf(
             Environment::class, HttpConfig::class, DatabaseConfig::class, SentryConfig::class, SchedulerConfig::class,
+            AuthConfig::class,
             HikariConfig::class,
+            // Sign-in values that come from AuthConfig and the policies: signing keys, pepper, TTLs, lengths.
+            JwtKeys::class, ByteArray::class, Duration::class, Int::class,
         )
 
         module { includes(backendModules(testAppConfig())) }.verify(

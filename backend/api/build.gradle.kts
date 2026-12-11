@@ -16,6 +16,8 @@ dependencies {
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.server.double.receive)
+    api(libs.ktor.server.auth)
+    implementation(libs.ktor.server.auth.jwt)
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(testFixtures(projects.backend.application))

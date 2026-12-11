@@ -1,6 +1,7 @@
 package com.khalodark.akfaaapp.backend.api.http
 
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -12,9 +13,11 @@ import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.plugins.callid.callId
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.response.header
 import io.ktor.server.response.respondText
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.time.Instant
 
 /** `application/problem+json` (RFC 9457). */
 val ProblemJson: ContentType = ContentType("application", "problem+json")
@@ -47,11 +50,27 @@ enum class ProblemCode(val code: String, val status: HttpStatusCode, val title: 
         HttpStatusCode.Conflict,
         "A request with this idempotency key is still in progress",
     ),
+    AUTH_PHONE_INVALID("auth.phone_invalid", HttpStatusCode.BadRequest, "Not a supported mobile number"),
+    AUTH_OTP_TOO_SOON("auth.otp_too_soon", HttpStatusCode.TooManyRequests, "A code was sent moments ago"),
+    AUTH_OTP_RATE_LIMITED("auth.otp_rate_limited", HttpStatusCode.TooManyRequests, "Too many codes requested"),
+    AUTH_OTP_LOCKED("auth.otp_locked", HttpStatusCode.TooManyRequests, "Too many wrong codes"),
+    AUTH_OTP_WRONG("auth.otp_wrong", HttpStatusCode.BadRequest, "Wrong code"),
+    AUTH_OTP_EXPIRED("auth.otp_expired", HttpStatusCode.BadRequest, "The code has expired"),
+    AUTH_OTP_NOT_FOUND("auth.otp_not_found", HttpStatusCode.BadRequest, "No code is waiting for this phone"),
+    AUTH_APP_NOT_ALLOWED("auth.app_not_allowed", HttpStatusCode.Forbidden, "This phone may not use this app"),
+    AUTH_REFRESH_INVALID("auth.refresh_invalid", HttpStatusCode.Unauthorized, "Sign in again"),
+    AUTH_UNAUTHENTICATED("auth.unauthenticated", HttpStatusCode.Unauthorized, "Authentication required"),
+    ACCOUNT_BLOCKED("account.blocked", HttpStatusCode.Forbidden, "The account is blocked"),
+    PROFILE_NAME_INVALID("profile.name_invalid", HttpStatusCode.UnprocessableEntity, "The name needs 2 to 60 characters with letters"),
+    PROFILE_TERMS_REQUIRED("profile.terms_required", HttpStatusCode.UnprocessableEntity, "The terms must be accepted"),
     SERVICE_UNAVAILABLE("service.unavailable", HttpStatusCode.ServiceUnavailable, "Service unavailable"),
     INTERNAL("internal.unexpected", HttpStatusCode.InternalServerError, "Unexpected error"),
 }
 
-/** The problem body. `type` is a relative URI until the API domain is chosen (open item O-8). */
+/**
+ * The problem body. `type` is a relative URI until the API domain is chosen (open item O-8).
+ * [retryAt] (ISO-8601) and [attemptsLeft] are RFC 9457 extension members, set only where they apply.
+ */
 @Serializable
 data class Problem(
     val type: String,
@@ -60,16 +79,24 @@ data class Problem(
     val code: String,
     val detail: String? = null,
     val requestId: String? = null,
+    val retryAt: String? = null,
+    val attemptsLeft: Int? = null,
 )
 
+/** What a problem may add for the client: when to retry (also sent as `Retry-After`) and tries left. */
+data class ProblemExtras(val retryAt: Instant? = null, val retryAfterSeconds: Long? = null, val attemptsLeft: Int? = null)
+
 /** Thrown by routes and plugins to answer with a problem. [detail] must not contain personal data. */
-class ProblemException(val problemCode: ProblemCode, val detail: String? = null) :
-    RuntimeException(problemCode.code)
+class ProblemException(
+    val problemCode: ProblemCode,
+    val detail: String? = null,
+    val extras: ProblemExtras = ProblemExtras(),
+) : RuntimeException(problemCode.code)
 
 private val problemJson = Json { explicitNulls = false }
 
 /** Responds with an RFC 9457 problem+json body for [code], carrying the request ID. */
-suspend fun ApplicationCall.respondProblem(code: ProblemCode, detail: String? = null) {
+suspend fun ApplicationCall.respondProblem(code: ProblemCode, detail: String? = null, extras: ProblemExtras = ProblemExtras()) {
     val problem = Problem(
         type = "/problems/${code.code}",
         title = code.title,
@@ -77,7 +104,10 @@ suspend fun ApplicationCall.respondProblem(code: ProblemCode, detail: String? = 
         code = code.code,
         detail = detail,
         requestId = callId,
+        retryAt = extras.retryAt?.toString(),
+        attemptsLeft = extras.attemptsLeft,
     )
+    extras.retryAfterSeconds?.let { response.header(HttpHeaders.RetryAfter, it.toString()) }
     respondText(problemJson.encodeToString(Problem.serializer(), problem), ProblemJson, code.status)
 }
 
@@ -89,7 +119,7 @@ fun Application.installProblemDetails(
     onUnexpectedError: (cause: Throwable, requestId: String?) -> Unit = { _, _ -> },
 ) {
     install(StatusPages) {
-        exception<ProblemException> { call, cause -> call.respondProblem(cause.problemCode, cause.detail) }
+        exception<ProblemException> { call, cause -> call.respondProblem(cause.problemCode, cause.detail, cause.extras) }
         exception<UnsupportedMediaTypeException> { call, _ -> call.respondProblem(ProblemCode.UNSUPPORTED_MEDIA_TYPE) }
         // No converter for the request's Content-Type (Ktor's own default answer is 415 too).
         exception<CannotTransformContentToTypeException> { call, _ ->

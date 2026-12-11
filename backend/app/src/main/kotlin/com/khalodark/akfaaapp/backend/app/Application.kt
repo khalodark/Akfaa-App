@@ -1,11 +1,16 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.auth.authRoutes
+import com.khalodark.akfaaapp.backend.api.auth.devOtpRoutes
+import com.khalodark.akfaaapp.backend.api.auth.installAccessTokenAuthentication
 import com.khalodark.akfaaapp.backend.api.health.healthRoutes
 import com.khalodark.akfaaapp.backend.api.http.installCallLogging
 import com.khalodark.akfaaapp.backend.api.http.installJson
 import com.khalodark.akfaaapp.backend.api.http.installProblemDetails
 import com.khalodark.akfaaapp.backend.api.http.installRequestIds
 import com.khalodark.akfaaapp.backend.app.config.AppConfig
+import com.khalodark.akfaaapp.backend.app.config.DatabaseConfig
+import com.khalodark.akfaaapp.backend.app.config.Environment
 import com.khalodark.akfaaapp.backend.application.errors.ErrorReporter
 import com.khalodark.akfaaapp.backend.application.scheduling.Scheduler
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.DataSources
@@ -13,6 +18,7 @@ import com.khalodark.akfaaapp.backend.infrastructure.persistence.DatabaseSetting
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.Migrations
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
+import io.ktor.server.application.log
 import io.ktor.server.config.ApplicationConfig
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
@@ -27,11 +33,12 @@ import kotlin.time.Duration.Companion.seconds
  * run it as a one-off step before the new version takes traffic (docs/CI_CD.md).
  */
 fun main(args: Array<String>) {
-    val config = AppConfig.from(ApplicationConfig("application.conf"))
+    val source = ApplicationConfig("application.conf")
     if (args.firstOrNull() == "migrate") {
-        migrate(config)
+        migrate(AppConfig.migrationDatabase(source))
         return
     }
+    val config = AppConfig.from(source)
     embeddedServer(Netty, port = config.http.port) { module(config) }.start(wait = true)
 }
 
@@ -43,6 +50,11 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
     val errorReporter = get<ErrorReporter>()
     installProblemDetails(onUnexpectedError = errorReporter::report)
     installJson()
+    installAccessTokenAuthentication(tokens = get(), clock = get())
+    if (config.auth.otpDemoCode != null) {
+        // Loud on purpose: every account can be signed in to with the shared demo code (ADR-019).
+        log.warn("OTP demo mode is ON: sign-in codes are not random and no SMS is sent. Never use this with real users.")
+    }
 
     if (config.database.migrateOnStart) {
         get<Migrations>().migrate()
@@ -55,11 +67,14 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
 
     routing {
         healthRoutes(readinessProbe = get(), appVersion = config.version)
+        authRoutes(get())
+        // Reads codes without SMS; never installed outside development.
+        if (config.environment == Environment.DEVELOPMENT) devOtpRoutes(get())
     }
 }
 
-private fun migrate(config: AppConfig) {
-    val settings = with(config.database) { DatabaseSettings(url, user, password, maxPoolSize) }
+private fun migrate(database: DatabaseConfig) {
+    val settings = with(database) { DatabaseSettings(url, user, password, maxPoolSize) }
     DataSources.create(settings).use { dataSource ->
         val applied = Migrations(dataSource).migrate()
         println("Applied $applied migration(s).")
