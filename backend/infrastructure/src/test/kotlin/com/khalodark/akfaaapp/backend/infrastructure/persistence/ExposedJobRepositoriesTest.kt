@@ -3,6 +3,7 @@ package com.khalodark.akfaaapp.backend.infrastructure.persistence
 import com.khalodark.akfaaapp.backend.application.jobs.Dispute
 import com.khalodark.akfaaapp.backend.application.jobs.DisputeStatus
 import com.khalodark.akfaaapp.backend.application.jobs.HistoryActor
+import com.khalodark.akfaaapp.backend.application.jobs.AuditEntry
 import com.khalodark.akfaaapp.backend.application.jobs.Job
 import com.khalodark.akfaaapp.backend.application.jobs.JobListFilter
 import com.khalodark.akfaaapp.backend.application.jobs.LateCheckOutcome
@@ -350,5 +351,23 @@ class ExposedJobRepositoriesTest {
         jobs.create(newJob(code = "AK-C3", status = JobStatus.COMPLETED).copy(cashReceivedAt = now - 30.hours, paymentConfirmedAt = now))
         jobs.create(newJob(code = "AK-C4", status = JobStatus.DISPUTED).copy(cashReceivedAt = now - 30.hours))
         assertEquals(listOf(due.id), jobs.awaitingConfirmation(now - 24.hours).map { it.id })
+    }
+
+    @Test
+    fun `audit rows are written with the action and its detail`() = runTest {
+        val audit = ExposedAuditLog(exposed)
+        audit.record(AuditEntry(owner, "ADMIN", "provider.suspend", "provider", provider.toString(), "Rude to customers"), now)
+        audit.record(AuditEntry(null, "SYSTEM", "provider.auto_suspend", "provider", provider.toString()), now)
+        val rows = database.dataSource.connection.use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT actor_user_id, actor_role, action, after->>'detail' FROM audit_log ORDER BY action DESC").use { result ->
+                    buildList { while (result.next()) add(listOf(result.getString(1), result.getString(2), result.getString(3), result.getString(4))) }
+                }
+            }
+        }
+        assertEquals(
+            listOf(listOf(owner.toString(), "ADMIN", "provider.suspend", "Rude to customers"), listOf(null, "SYSTEM", "provider.auto_suspend", null)),
+            rows,
+        )
     }
 }
