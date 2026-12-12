@@ -5,6 +5,7 @@ import com.khalodark.akfaaapp.shared.domain.job.JobStatus
 import com.khalodark.akfaaapp.shared.domain.money.Money
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class RequestRowTest {
@@ -28,7 +29,7 @@ class RequestRowTest {
     @Test
     fun `an ended job is never shown in a working tone`() {
         JobStatus.entries.filter { it.isTerminal }.forEach { status ->
-            assert(status.tone() in setOf(StatusTone.Finished, StatusTone.Cancelled)) { "$status" }
+            assertTrue(status.tone() in setOf(StatusTone.Finished, StatusTone.Cancelled), "$status")
         }
     }
 

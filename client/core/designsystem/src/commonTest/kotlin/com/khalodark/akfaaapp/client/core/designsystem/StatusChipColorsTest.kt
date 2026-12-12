@@ -9,7 +9,7 @@ class StatusChipColorsTest {
     private val scheme = akfaaLightColorScheme()
 
     @Test
-    fun `on the way is blue, working is teal and cancelled is red, from the colour roles`() {
+    fun `on the way is blue and working is teal and cancelled is red from the colour roles`() {
         assertEquals(StatusChipColors(Color(0xFFCEE5FF), scheme.onTertiaryContainer), statusChipColors(StatusTone.OnTheWay, scheme))
         assertEquals(StatusChipColors(Color(0xFFBCECE5), Color(0xFF1F4F4A)), statusChipColors(StatusTone.Working, scheme))
         assertEquals(StatusChipColors(Color(0xFFFFDAD6), scheme.onErrorContainer), statusChipColors(StatusTone.Cancelled, scheme))
