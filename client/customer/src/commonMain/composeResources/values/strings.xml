@@ -79,4 +79,29 @@
     <string name="nearby_no_match">No technicians match these filters.</string>
     <string name="nearby_no_location">We need your address to find technicians near you.</string>
     <string name="nearby_error_unavailable">We couldn’t search for technicians. Try again in a moment.</string>
+
+    <!-- Technician profile (design page 8; booking, favourites and sharing come later) -->
+    <string name="profile_back">Back</string>
+    <string name="profile_summary">%1$s · %2$s km away</string>
+    <plurals name="profile_years">
+        <item quantity="one">%1$d yr experience</item>
+        <item quantity="other">%1$d yrs experience</item>
+    </plurals>
+    <string name="profile_about">About</string>
+    <string name="profile_services">Services</string>
+    <string name="profile_inspection">Inspection visit</string>
+    <string name="profile_fee">%1$s JOD</string>
+    <string name="profile_hours">Working hours</string>
+    <string name="profile_hours_range">%1$s – %2$s</string>
+    <string name="profile_area">Service area</string>
+    <string name="profile_area_value">Up to %1$s km</string>
+    <string name="profile_ratings">Ratings &amp; reviews</string>
+    <string name="profile_no_ratings">No ratings yet</string>
+    <string name="profile_gone">This technician is no longer available.</string>
+    <string name="date_day_month">%1$d %2$s</string>
+    <!-- ISO order: Monday first -->
+    <string-array name="weekdays">
+        <item>Monday</item><item>Tuesday</item><item>Wednesday</item><item>Thursday</item>
+        <item>Friday</item><item>Saturday</item><item>Sunday</item>
+    </string-array>
 </resources>

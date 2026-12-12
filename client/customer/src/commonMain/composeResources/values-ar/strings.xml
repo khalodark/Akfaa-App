@@ -78,4 +78,32 @@
     <string name="nearby_no_match">لا يوجد فنيون يطابقون هذه الفلاتر.</string>
     <string name="nearby_no_location">نحتاج عنوانك لإيجاد الفنيين القريبين منك.</string>
     <string name="nearby_error_unavailable">تعذّر البحث عن فنيين. حاول مرة أخرى بعد قليل.</string>
+
+    <!-- ملف الفني (صفحة التصميم 8) -->
+    <string name="profile_back">رجوع</string>
+    <string name="profile_summary">%1$s · على بعد %2$s كم</string>
+    <plurals name="profile_years">
+        <item quantity="zero">خبرة أقل من سنة</item>
+        <item quantity="one">خبرة سنة واحدة</item>
+        <item quantity="two">خبرة سنتين</item>
+        <item quantity="few">خبرة %1$d سنوات</item>
+        <item quantity="many">خبرة %1$d سنة</item>
+        <item quantity="other">خبرة %1$d سنة</item>
+    </plurals>
+    <string name="profile_about">نبذة</string>
+    <string name="profile_services">الخدمات</string>
+    <string name="profile_inspection">زيارة الكشف</string>
+    <string name="profile_fee">%1$s د.أ</string>
+    <string name="profile_hours">ساعات العمل</string>
+    <string name="profile_hours_range">%1$s – %2$s</string>
+    <string name="profile_area">منطقة الخدمة</string>
+    <string name="profile_area_value">حتى %1$s كم</string>
+    <string name="profile_ratings">التقييمات والمراجعات</string>
+    <string name="profile_no_ratings">لا توجد تقييمات بعد</string>
+    <string name="profile_gone">هذا الفني لم يعد متاحًا.</string>
+    <string name="date_day_month">%1$d %2$s</string>
+    <string-array name="weekdays">
+        <item>الاثنين</item><item>الثلاثاء</item><item>الأربعاء</item><item>الخميس</item>
+        <item>الجمعة</item><item>السبت</item><item>الأحد</item>
+    </string-array>
 </resources>
