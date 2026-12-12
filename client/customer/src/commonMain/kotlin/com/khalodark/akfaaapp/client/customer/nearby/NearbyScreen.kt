@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khalodark.akfaaapp.client.core.designsystem.AkfaaSpacing
+import com.khalodark.akfaaapp.client.customer.booking.RequestVisitScreen
 import com.khalodark.akfaaapp.client.core.localization.AppLanguage
 import com.khalodark.akfaaapp.client.core.localization.LocalAppLocale
 import com.khalodark.akfaaapp.client.customer.resources.Res
@@ -66,15 +67,43 @@ object NearbyTags {
     const val LOADING = "nearby_loading"
 }
 
-/** The Nearby tab bound to its ViewModel: the list, or the open technician's profile over it. */
+/**
+ * The Nearby tab bound to its ViewModel: the list, the open technician's profile over it, or the
+ * Request a visit form over that. [onVisitRequested] gets the new job's id.
+ */
 @Composable
-fun NearbyScreen(onChooseService: () -> Unit, viewModel: NearbyViewModel = koinViewModel()) {
+fun NearbyScreen(
+    onChooseService: () -> Unit,
+    onVisitRequested: (String) -> Unit,
+    viewModel: NearbyViewModel = koinViewModel(),
+    profile: TechnicianProfileViewModel = koinViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val opened = state.opened
-    if (opened == null) {
-        NearbyContent(state, viewModel::onEvent, onChooseService)
-    } else {
-        TechnicianProfileScreen(opened, state.categories, onBack = { viewModel.onEvent(NearbyEvent.CloseProfile) })
+    val categoryId = state.categoryId
+    when {
+        opened == null || categoryId == null -> NearbyContent(state, viewModel::onEvent, onChooseService)
+        state.requesting -> {
+            val profileState by profile.uiState.collectAsStateWithLifecycle()
+            RequestVisitScreen(
+                providerId = opened.id,
+                providerName = opened.name,
+                categoryId = categoryId,
+                visitFee = (profileState as? TechnicianProfileState.Loaded)?.profile?.visitFee,
+                onBack = { viewModel.onEvent(NearbyEvent.CloseRequest) },
+                onCreated = { jobId ->
+                    viewModel.onEvent(NearbyEvent.CloseProfile)
+                    onVisitRequested(jobId)
+                },
+            )
+        }
+        else -> TechnicianProfileScreen(
+            opened,
+            state.categories,
+            onBack = { viewModel.onEvent(NearbyEvent.CloseProfile) },
+            onRequestVisit = { viewModel.onEvent(NearbyEvent.RequestVisit) },
+            viewModel = profile,
+        )
     }
 }
 

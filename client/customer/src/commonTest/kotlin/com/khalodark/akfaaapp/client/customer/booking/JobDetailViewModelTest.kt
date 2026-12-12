@@ -49,6 +49,20 @@ class JobDetailViewModelTest {
     }
 
     @Test
+    fun `a job left and shown again is read again`() = runTest {
+        val repository = FakeBookingRepository(details = List(2) { BookingResult.Done(jobDetail()) })
+        val vm = JobDetailViewModel(repository)
+        vm.show("j-1")
+        advanceUntilIdle()
+
+        vm.leave()
+        vm.show("j-1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("detail j-1", "detail j-1"), repository.calls)
+    }
+
+    @Test
     fun `an action is sent and the job is read again`() = runTest {
         val negotiating = jobDetail(JobStatus.NEGOTIATING, proposals = listOf(theirs))
         val scheduled = jobDetail(JobStatus.SCHEDULED)

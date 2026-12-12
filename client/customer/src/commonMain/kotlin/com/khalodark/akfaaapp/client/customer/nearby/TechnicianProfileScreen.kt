@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,6 +55,7 @@ import com.khalodark.akfaaapp.client.customer.resources.profile_ratings
 import com.khalodark.akfaaapp.client.customer.resources.profile_services
 import com.khalodark.akfaaapp.client.customer.resources.profile_summary
 import com.khalodark.akfaaapp.client.customer.resources.profile_years
+import com.khalodark.akfaaapp.client.customer.resources.request_title
 import com.khalodark.akfaaapp.client.customer.resources.requests_retry
 import com.khalodark.akfaaapp.client.customer.resources.weekdays
 import com.khalodark.akfaaapp.client.data.catalog.ServiceCategory
@@ -76,17 +78,18 @@ fun TechnicianProfileScreen(
     technician: Technician,
     categories: List<ServiceCategory>,
     onBack: () -> Unit,
+    onRequestVisit: () -> Unit,
     viewModel: TechnicianProfileViewModel = koinViewModel(),
 ) {
     LaunchedEffect(technician.id) { viewModel.show(technician.id) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TechnicianProfileContent(technician, state, categories, onBack, viewModel::retry)
+    TechnicianProfileContent(technician, state, categories, onBack, viewModel::retry, onRequestVisit)
 }
 
 /**
  * A technician's profile (design page 8): header, about, services with the visit fee, hours and app
- * reviews. Per-service starting prices, the rating histogram, Google reviews, favourites, sharing, chat,
- * call and "Request a visit" are left out until their rules or features exist.
+ * reviews, and Request a visit once it has loaded. Per-service starting prices, the rating histogram,
+ * Google reviews, favourites, sharing, chat and call are left out until their rules or features exist.
  */
 @Composable
 fun TechnicianProfileContent(
@@ -95,17 +98,29 @@ fun TechnicianProfileContent(
     categories: List<ServiceCategory>,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onRequestVisit: () -> Unit = {},
 ) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AkfaaSpacing.md), verticalArrangement = Arrangement.spacedBy(AkfaaSpacing.md)) {
-        IconButton(onClick = onBack) { Icon(AkfaaIcons.ArrowBack, contentDescription = stringResource(Res.string.profile_back)) }
-        Header(technician, (state as? TechnicianProfileState.Loaded)?.profile)
-        when (state) {
-            TechnicianProfileState.Loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.testTag(TechnicianProfileTags.LOADING))
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(AkfaaSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AkfaaSpacing.md),
+        ) {
+            IconButton(onClick = onBack) { Icon(AkfaaIcons.ArrowBack, contentDescription = stringResource(Res.string.profile_back)) }
+            Header(technician, (state as? TechnicianProfileState.Loaded)?.profile)
+            when (state) {
+                TechnicianProfileState.Loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.testTag(TechnicianProfileTags.LOADING))
+                }
+                is TechnicianProfileState.Failed -> Message(stringResource(state.error.message()), stringResource(Res.string.requests_retry), onRetry)
+                TechnicianProfileState.Gone -> Message(stringResource(Res.string.profile_gone))
+                is TechnicianProfileState.Loaded -> Details(state.profile, technician.openNow, categories)
             }
-            is TechnicianProfileState.Failed -> Message(stringResource(state.error.message()), stringResource(Res.string.requests_retry), onRetry)
-            TechnicianProfileState.Gone -> Message(stringResource(Res.string.profile_gone))
-            is TechnicianProfileState.Loaded -> Details(state.profile, technician.openNow, categories)
+        }
+        // Pinned under the scrolling details, as in the design's bottom bar.
+        if (state is TechnicianProfileState.Loaded) {
+            Button(onClick = onRequestVisit, modifier = Modifier.fillMaxWidth().padding(AkfaaSpacing.md)) {
+                Text(stringResource(Res.string.request_title))
+            }
         }
     }
 }

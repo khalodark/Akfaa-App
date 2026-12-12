@@ -51,16 +51,21 @@ object MyRequestsTags {
     const val LIST = "requests_list"
 }
 
-/** The "My requests" tab, bound to its ViewModel. */
+/** The "My requests" tab, bound to its ViewModel; tapping a job opens it with [onOpenJob]. */
 @Composable
-fun MyRequestsScreen(viewModel: MyRequestsViewModel = koinViewModel()) {
+fun MyRequestsScreen(onOpenJob: (String) -> Unit, viewModel: MyRequestsViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    MyRequestsContent(state, viewModel::onEvent)
+    MyRequestsContent(state, viewModel::onEvent, onOpenJob = onOpenJob)
 }
 
-/** Renders [state]: loading, empty, failed or the job list; every action goes to [onEvent]. */
+/** Renders [state]: loading, empty, failed or the job list; actions go to [onEvent], a tapped job to [onOpenJob]. */
 @Composable
-fun MyRequestsContent(state: MyRequestsUiState, onEvent: (MyRequestsEvent) -> Unit, modifier: Modifier = Modifier) {
+fun MyRequestsContent(
+    state: MyRequestsUiState,
+    onEvent: (MyRequestsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenJob: (String) -> Unit = {},
+) {
     Column(modifier.fillMaxSize().padding(horizontal = AkfaaSpacing.md)) {
         Row(Modifier.fillMaxWidth().padding(vertical = AkfaaSpacing.md), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.requests_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
@@ -85,19 +90,19 @@ fun MyRequestsContent(state: MyRequestsUiState, onEvent: (MyRequestsEvent) -> Un
                 Text(errorText(state.error), textAlign = TextAlign.Center)
                 Button(onClick = { onEvent(MyRequestsEvent.Retry) }) { Text(stringResource(Res.string.requests_retry)) }
             }
-            is MyRequestsUiState.Loaded -> JobList(state, onEvent)
+            is MyRequestsUiState.Loaded -> JobList(state, onEvent, onOpenJob)
         }
     }
 }
 
 /** The loaded list, with the last failure on top and "older requests" at the end while pages remain. */
 @Composable
-private fun JobList(state: MyRequestsUiState.Loaded, onEvent: (MyRequestsEvent) -> Unit) {
+private fun JobList(state: MyRequestsUiState.Loaded, onEvent: (MyRequestsEvent) -> Unit, onOpenJob: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().testTag(MyRequestsTags.LIST), verticalArrangement = Arrangement.spacedBy(AkfaaSpacing.sm)) {
         state.moreError?.let { error ->
             item { Text(errorText(error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         }
-        items(state.jobs, key = { it.id }) { JobRow(it) }
+        items(state.jobs, key = { it.id }) { job -> JobRow(job, onOpen = { onOpenJob(job.id) }) }
         if (state.canLoadMore) {
             item {
                 Box(Modifier.fillMaxWidth().padding(vertical = AkfaaSpacing.sm), contentAlignment = Alignment.Center) {
@@ -114,8 +119,8 @@ private fun JobList(state: MyRequestsUiState.Loaded, onEvent: (MyRequestsEvent) 
 
 /** One job: code and status chip, then the visit time and total when known. */
 @Composable
-private fun JobRow(job: JobSummary) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
+private fun JobRow(job: JobSummary, onOpen: () -> Unit) {
+    OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AkfaaSpacing.md), verticalArrangement = Arrangement.spacedBy(AkfaaSpacing.xs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.requests_code, job.code), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

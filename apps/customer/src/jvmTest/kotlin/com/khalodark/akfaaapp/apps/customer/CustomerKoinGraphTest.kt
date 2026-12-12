@@ -6,6 +6,7 @@ import com.khalodark.akfaaapp.client.core.platform.AppDirectories
 import com.khalodark.akfaaapp.client.data.auth.AuthRepository
 import com.khalodark.akfaaapp.client.data.jobs.JobsRepository
 import com.khalodark.akfaaapp.client.customer.nearby.CustomerLocation
+import com.khalodark.akfaaapp.client.data.booking.BookingRepository
 import com.khalodark.akfaaapp.client.data.catalog.CatalogRepository
 import com.khalodark.akfaaapp.client.data.discovery.DiscoveryRepository
 import com.khalodark.akfaaapp.client.data.account.AccountRepository
@@ -46,6 +47,7 @@ class CustomerKoinGraphTest {
         assertNotNull(app.koin.getOrNull<CatalogRepository>())
         assertNotNull(app.koin.getOrNull<DiscoveryRepository>())
         assertNotNull(app.koin.getOrNull<CustomerLocation>())
+        assertNotNull(app.koin.getOrNull<BookingRepository>())
         assertNotNull(app.koin.getOrNull<AccountRepository>())
         app.close()
     }

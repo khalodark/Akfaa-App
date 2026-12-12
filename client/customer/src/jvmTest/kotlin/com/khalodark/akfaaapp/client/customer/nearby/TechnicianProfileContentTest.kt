@@ -108,4 +108,20 @@ class TechnicianProfileContentTest {
         onNodeWithText("السبت").assertExists()
         assertEquals(LayoutDirection.Rtl, direction)
     }
+
+    @Test
+    fun `a loaded profile offers Request a visit and a failed one does not`() = runComposeUiTest {
+        var state by mutableStateOf<TechnicianProfileState>(TechnicianProfileState.Loaded(profile))
+        var requested = 0
+        setContent {
+            LocalizedAppEnvironment(AppLanguage.English) {
+                TechnicianProfileContent(khaled, state, categories, onBack = {}, onRetry = {}, onRequestVisit = { requested++ })
+            }
+        }
+
+        onNodeWithText("Request a visit").performClick()
+        assertEquals(1, requested)
+        state = TechnicianProfileState.Gone
+        onNodeWithText("Request a visit").assertDoesNotExist()
+    }
 }

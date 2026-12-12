@@ -79,6 +79,11 @@ class JobDetailViewModel(private val booking: BookingRepository) : ViewModel() {
         load(id)
     }
 
+    /** The screen closed: the next [show] reads the job again, so a revisit is never stale. */
+    fun leave() {
+        jobId = null
+    }
+
     /** Handles one user action. */
     fun onEvent(event: JobDetailEvent) {
         val id = jobId ?: return

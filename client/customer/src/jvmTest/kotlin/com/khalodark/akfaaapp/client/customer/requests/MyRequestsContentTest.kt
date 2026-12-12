@@ -107,4 +107,17 @@ class MyRequestsContentTest {
         onNodeWithText("Request #FX-2041").assertExists()
         onNodeWithText("We couldn’t load your requests. Try again in a moment.").assertExists()
     }
+
+    @Test
+    fun `tapping a request opens it`() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        setContent {
+            LocalizedAppEnvironment(AppLanguage.English) {
+                MyRequestsContent(MyRequestsUiState.Loaded(listOf(washer), canLoadMore = false), onEvent = {}, onOpenJob = { opened += it })
+            }
+        }
+
+        onNodeWithText("Request #${washer.code}").performClick()
+        assertEquals(listOf(washer.id), opened)
+    }
 }

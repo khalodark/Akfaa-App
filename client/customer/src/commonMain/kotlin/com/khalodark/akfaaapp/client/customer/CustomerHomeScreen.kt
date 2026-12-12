@@ -11,41 +11,66 @@ import com.khalodark.akfaaapp.client.core.localization.resources.Res as SharedRe
 import com.khalodark.akfaaapp.client.core.localization.resources.app_name_customer
 import com.khalodark.akfaaapp.client.core.localization.resources.language_title
 import com.khalodark.akfaaapp.client.core.localization.resources.sign_out
+import com.khalodark.akfaaapp.client.core.localization.AppLanguage
+import com.khalodark.akfaaapp.client.core.localization.LocalAppLocale
+import com.khalodark.akfaaapp.client.customer.booking.JobDetailScreen
 import com.khalodark.akfaaapp.client.customer.home.HomeScreen
+import com.khalodark.akfaaapp.client.customer.home.HomeViewModel
+import com.khalodark.akfaaapp.client.customer.home.ServicesState
 import com.khalodark.akfaaapp.client.customer.nearby.NearbyEvent
 import com.khalodark.akfaaapp.client.customer.nearby.NearbyScreen
 import com.khalodark.akfaaapp.client.customer.nearby.NearbyViewModel
+import com.khalodark.akfaaapp.client.customer.requests.MyRequestsEvent
 import com.khalodark.akfaaapp.client.customer.requests.MyRequestsScreen
+import com.khalodark.akfaaapp.client.customer.requests.MyRequestsViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The signed-in customer app: the bottom-bar shell with Home, Nearby, My requests and Profile. The AI
- * intake card waits for its backend endpoints.
+ * The signed-in customer app: the bottom-bar shell with Home, Nearby, My requests (with job detail) and
+ * Profile. The ViewModels shared between tabs are created here. The AI intake card waits for its endpoints.
  */
 @Composable
 fun CustomerHomeScreen(
     onSignOut: () -> Unit,
     shell: CustomerShellViewModel = koinViewModel(),
     nearby: NearbyViewModel = koinViewModel(),
+    home: HomeViewModel = koinViewModel(),
+    requests: MyRequestsViewModel = koinViewModel(),
 ) {
     val selected by shell.selectedTab.collectAsStateWithLifecycle()
+    val openJobId by shell.openJobId.collectAsStateWithLifecycle()
+    val homeState by home.uiState.collectAsStateWithLifecycle()
+    val arabic = AppLanguage.effective(null, LocalAppLocale.current) == AppLanguage.Arabic
     CustomerShell(
         selected = selected,
         onSelect = shell::select,
         tabs = CustomerTabs(
-            // Choosing a service searches Nearby for it; a job opens My requests until job detail exists.
+            // Choosing a service searches Nearby for it; a job opens its detail on the Requests tab.
             home = {
                 HomeScreen(
                     onService = { service ->
                         nearby.onEvent(NearbyEvent.Choose(service.id))
                         shell.select(CustomerTab.Nearby)
                     },
-                    onOpenJob = { shell.select(CustomerTab.Requests) },
+                    onOpenJob = shell::openJob,
+                    viewModel = home,
                 )
             },
-            nearby = { NearbyScreen(onChooseService = { shell.select(CustomerTab.Home) }, viewModel = nearby) },
-            requests = { MyRequestsScreen() },
+            nearby = { NearbyScreen(onChooseService = { shell.select(CustomerTab.Home) }, onVisitRequested = shell::openJob, viewModel = nearby) },
+            requests = {
+                val jobId = openJobId
+                if (jobId == null) {
+                    MyRequestsScreen(onOpenJob = shell::openJob, viewModel = requests)
+                } else {
+                    val services = (homeState.services as? ServicesState.Loaded)?.categories.orEmpty()
+                    JobDetailScreen(jobId, serviceName = { id -> services.firstOrNull { it.id == id }?.name(arabic) }, onBack = {
+                        // The job may have changed (or be new), so the list is read again.
+                        shell.closeJob()
+                        requests.onEvent(MyRequestsEvent.Refresh)
+                    })
+                }
+            },
             profile = { ProfileTab(onSignOut) },
         ),
     )

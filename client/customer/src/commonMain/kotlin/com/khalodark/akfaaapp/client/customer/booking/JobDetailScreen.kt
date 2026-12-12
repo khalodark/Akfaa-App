@@ -24,7 +24,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,7 +75,10 @@ object JobDetailTags {
 /** One job bound to its ViewModel. [serviceName] titles it once the catalog is known. */
 @Composable
 fun JobDetailScreen(jobId: String, serviceName: (String) -> String?, onBack: () -> Unit, viewModel: JobDetailViewModel = koinViewModel()) {
-    LaunchedEffect(jobId) { viewModel.show(jobId) }
+    DisposableEffect(jobId) {
+        viewModel.show(jobId)
+        onDispose { viewModel.leave() }
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val categoryId = (state as? JobDetailState.Loaded)?.job?.categoryId
     JobDetailContent(state, categoryId?.let(serviceName), viewModel::onEvent, onBack)
