@@ -68,6 +68,26 @@ class MigrationsTest {
     }
 
     @Test
+    fun `V012 seeds the five home service categories in display order`() {
+        migrations.migrate()
+
+        val categories = query(
+            "SELECT icon_key, name_en, name_ar FROM service_categories WHERE active AND deleted_at IS NULL ORDER BY sort_order",
+        ) { Triple(it.getString(1), it.getString(2), it.getString(3)) }
+
+        assertEquals(
+            listOf(
+                Triple("fridge", "Fridge", "ثلاجات"),
+                Triple("washer", "Washer", "غسالات"),
+                Triple("ac", "AC", "مكيفات"),
+                Triple("plumbing", "Plumbing", "سباكة"),
+                Triple("electrical", "Electrical", "كهرباء"),
+            ),
+            categories,
+        )
+    }
+
+    @Test
     fun `a phone number belongs to one user only`() {
         migrations.migrate()
         execute("INSERT INTO users (phone_e164) VALUES ('+962790000001')")
