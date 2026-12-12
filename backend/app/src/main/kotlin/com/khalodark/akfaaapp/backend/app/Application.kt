@@ -2,6 +2,7 @@ package com.khalodark.akfaaapp.backend.app
 
 import com.khalodark.akfaaapp.backend.api.jobs.installRealtime
 import com.khalodark.akfaaapp.backend.api.jobs.realtimeRoutes
+import com.khalodark.akfaaapp.backend.api.catalog.catalogRoutes
 import com.khalodark.akfaaapp.backend.api.jobs.chatRoutes
 import com.khalodark.akfaaapp.backend.api.jobs.jobRoutes
 import com.khalodark.akfaaapp.backend.api.auth.authRoutes
@@ -73,6 +74,7 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
     routing {
         healthRoutes(readinessProbe = get(), appVersion = config.version)
         authRoutes(get())
+        catalogRoutes(get())
         jobRoutes(get())
         chatRoutes(get())
         realtimeRoutes(get())

@@ -41,15 +41,15 @@ import kotlin.time.Duration.Companion.days
 class JobsIntegrationTest {
     private val providerPhone = "+962781234500"
     private val providerId = "00000000-0000-7000-8000-00000000b001"
-    private val categoryId = "00000000-0000-7000-8000-00000000c001"
+    /** The Electrical category seeded by V012. */
+    private val categoryId = "01938a00-0000-7000-8000-000000000005"
     private val ownerId = "00000000-0000-7000-8000-00000000a001"
 
-    /** A freelancer who offers one category, set up the way approval will leave it. */
+    /** A freelancer who offers the seeded Electrical category, set up the way approval will leave it. */
     private fun ScratchDatabase.seedProvider() = dataSource.connection.use { connection ->
         connection.autoCommit = true // pool connections do not commit on their own
         connection.createStatement().use { statement ->
             statement.execute("INSERT INTO users (id, phone_e164) VALUES ('$ownerId', '$providerPhone')")
-            statement.execute("INSERT INTO service_categories (id, name_ar, name_en, icon_key) VALUES ('$categoryId', 'كهرباء', 'Electrical', 'electrical')")
             statement.execute("INSERT INTO providers (id, type, display_name, status) VALUES ('$providerId', 'FREELANCER', 'Sami', 'ACTIVE')")
             statement.execute("INSERT INTO provider_members (provider_id, user_id, role) VALUES ('$providerId', '$ownerId', 'OWNER')")
             statement.execute("INSERT INTO provider_services (provider_id, category_id) VALUES ('$providerId', '$categoryId')")
@@ -86,6 +86,14 @@ class JobsIntegrationTest {
         val balance = client.get("/api/v1/provider/balance") { auth(provider) }.json()
         assertEquals(-1_000, balance["balance"]!!.jsonObject["fils"]!!.jsonPrimitive.long)
         assertEquals("COMMISSION_DUE", balance["entries"]!!.jsonArray.single().jsonObject.string("type"))
+    }
+
+    @Test
+    fun `a signed-in customer reads the seeded home service categories`() = jobsTest { client ->
+        val customer = client.signIn("0791234567", "customer")
+
+        val items = client.get("/api/v1/categories") { auth(customer) }.json()["items"]!!.jsonArray
+        assertEquals(listOf("Fridge", "Washer", "AC", "Plumbing", "Electrical"), items.map { it.jsonObject.string("nameEn") })
     }
 
     @Test

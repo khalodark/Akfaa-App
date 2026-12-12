@@ -25,6 +25,10 @@
       "description": "Local development helpers. Never served outside development."
     },
     {
+      "name": "catalog",
+      "description": "Service categories (and, later, discovery)."
+    },
+    {
       "name": "jobs",
       "description": "Booking, the visit, quotes, payment, ratings and disputes. Who may do what is checked per job and role; jobs the caller may not see answer 404."
     },
@@ -442,6 +446,45 @@
             "$ref": "#/components/responses/Problem"
           },
           "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "listCategories",
+        "summary": "The bookable service categories, in display order, with Arabic and English names.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active categories.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryListResponse"
+                }
+              }
+            }
+          },
+          "401": {
             "$ref": "#/components/responses/Problem"
           }
         }
@@ -4716,6 +4759,46 @@
           "jobId",
           "location"
         ]
+      },
+      "ServiceCategoryDto": {
+        "type": "object",
+        "description": "One bookable service; the app shows the name in its own language.",
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "iconKey"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "iconKey": {
+            "type": "string",
+            "description": "Icon name the apps draw, e.g. fridge, washer, ac, plumbing, electrical."
+          }
+        }
+      },
+      "CategoryListResponse": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceCategoryDto"
+            }
+          }
+        }
       }
     },
     "responses": {

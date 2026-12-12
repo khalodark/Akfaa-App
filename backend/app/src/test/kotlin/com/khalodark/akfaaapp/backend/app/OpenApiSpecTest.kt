@@ -23,6 +23,8 @@ import com.khalodark.akfaaapp.shared.apicontract.jobs.MessagePageResponse
 import com.khalodark.akfaaapp.shared.apicontract.jobs.MoneyDto
 import com.khalodark.akfaaapp.shared.apicontract.realtime.RealtimeCommandDto
 import com.khalodark.akfaaapp.shared.apicontract.realtime.RealtimeEventDto
+import com.khalodark.akfaaapp.shared.apicontract.catalog.CategoryListResponse
+import com.khalodark.akfaaapp.shared.apicontract.catalog.ServiceCategoryDto
 import com.khalodark.akfaaapp.shared.apicontract.jobs.LocationDto
 import com.khalodark.akfaaapp.shared.apicontract.jobs.CreateJobBody
 import com.khalodark.akfaaapp.shared.apicontract.jobs.ProposalBody
@@ -176,6 +178,8 @@ class OpenApiSpecTest {
             "MediaSlotResponse" to MediaSlotResponse.serializer(),
             "RealtimeEventDto" to RealtimeEventDto.serializer(),
             "RealtimeCommandDto" to RealtimeCommandDto.serializer(),
+            "ServiceCategoryDto" to ServiceCategoryDto.serializer(),
+            "CategoryListResponse" to CategoryListResponse.serializer(),
         ).forEach { (name, serializer) -> assertSchemaMatches(schema(name), serializer) }
     }
 

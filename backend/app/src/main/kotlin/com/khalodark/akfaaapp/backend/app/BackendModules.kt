@@ -4,6 +4,9 @@ import com.khalodark.akfaaapp.backend.application.realtime.RealtimeHub
 import com.khalodark.akfaaapp.backend.application.jobs.SendMessage
 import com.khalodark.akfaaapp.backend.application.jobs.ListMessages
 import com.khalodark.akfaaapp.backend.application.jobs.RequestUploadSlot
+import com.khalodark.akfaaapp.backend.application.catalog.ListServiceCategories
+import com.khalodark.akfaaapp.backend.application.catalog.ServiceCategoryRepository
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedServiceCategoryRepository
 import com.khalodark.akfaaapp.backend.application.jobs.ChatEventPublisher
 import com.khalodark.akfaaapp.backend.api.jobs.ChatEndpoints
 import com.khalodark.akfaaapp.backend.application.jobs.BlobStorage
@@ -198,6 +201,9 @@ private fun jobsModule() = module {
     single<RatingRepository> { ExposedRatingRepository(get()) }
     single<ProviderRepository> { ExposedProviderRepository(get()) }
     single<AuditLog> { ExposedAuditLog(get()) }
+    // Catalog: the bookable service categories (V012 seed, admin-editable later).
+    single<ServiceCategoryRepository> { ExposedServiceCategoryRepository(get()) }
+    singleOf(::ListServiceCategories)
     // Realtime (ADR-013): job changes and chat messages go to connected clients through the hub.
     single { RealtimeHub(get(), get(), get()) }
     single<JobEventPublisher> { get<RealtimeHub>() }
