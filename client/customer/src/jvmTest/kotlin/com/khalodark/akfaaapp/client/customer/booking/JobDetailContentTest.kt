@@ -120,4 +120,33 @@ class JobDetailContentTest {
         onNodeWithText("إلغاء الطلب").assertExists()
         assertEquals(LayoutDirection.Rtl, direction)
     }
+
+    @Test
+    fun `the customer can propose another time`() = runComposeUiTest {
+        val job = jobDetail(JobStatus.NEGOTIATING, proposals = listOf(theirs))
+        var state by mutableStateOf<JobDetailState>(JobDetailState.Loaded(job))
+        val events = mutableListOf<JobDetailEvent>()
+        setContent { LocalizedAppEnvironment(AppLanguage.English) { JobDetailContent(state, "Washer", { events += it }, {}) } }
+
+        onNodeWithText("Propose another time").performClick()
+        val day = kotlinx.datetime.LocalDate(2026, 12, 14)
+        val slot = VisitSlot("13:00", Instant.parse("2026-12-14T10:00:00Z"), available = true)
+        state = JobDetailState.Loaded(job, counter = CounterForm(listOf(day, kotlinx.datetime.LocalDate(2026, 12, 15)), day, listOf(slot)))
+        onNodeWithText("Tue 15").performClick()
+        onNodeWithText("13:00").performClick()
+        state = JobDetailState.Loaded(job, counter = CounterForm(listOf(day), day, listOf(slot), chosen = slot.start))
+        onNodeWithText("Send this time").performClick()
+        onNodeWithText("Keep their time").performClick()
+
+        assertEquals(
+            listOf(
+                JobDetailEvent.StartCounter,
+                JobDetailEvent.PickCounterDay(kotlinx.datetime.LocalDate(2026, 12, 15)),
+                JobDetailEvent.PickCounterSlot(slot.start),
+                JobDetailEvent.SendCounter,
+                JobDetailEvent.CancelCounter,
+            ),
+            events,
+        )
+    }
 }

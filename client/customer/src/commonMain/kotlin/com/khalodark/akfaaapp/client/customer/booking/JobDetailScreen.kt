@@ -52,6 +52,9 @@ import com.khalodark.akfaaapp.client.customer.resources.job_cancel_confirm
 import com.khalodark.akfaaapp.client.customer.resources.job_cancel_no
 import com.khalodark.akfaaapp.client.customer.resources.job_cancel_yes
 import com.khalodark.akfaaapp.client.customer.resources.job_confirm_payment
+import com.khalodark.akfaaapp.client.customer.resources.job_counter
+import com.khalodark.akfaaapp.client.customer.resources.job_counter_keep
+import com.khalodark.akfaaapp.client.customer.resources.job_counter_send
 import com.khalodark.akfaaapp.client.customer.resources.job_proposal
 import com.khalodark.akfaaapp.client.customer.resources.job_quote
 import com.khalodark.akfaaapp.client.customer.resources.job_quote_approve
@@ -128,7 +131,15 @@ private fun LoadedJob(state: JobDetailState.Loaded, onEvent: (JobDetailEvent) ->
     actions.accept?.let { proposal ->
         Card {
             Text(stringResource(Res.string.job_proposal, visitTime(proposal.start)))
-            Button(onClick = { onEvent(JobDetailEvent.Accept(proposal.id)) }, enabled = !state.busy) { Text(stringResource(Res.string.job_accept_time)) }
+            val counter = state.counter
+            if (counter == null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AkfaaSpacing.sm)) {
+                    Button(onClick = { onEvent(JobDetailEvent.Accept(proposal.id)) }, enabled = !state.busy) { Text(stringResource(Res.string.job_accept_time)) }
+                    OutlinedButton(onClick = { onEvent(JobDetailEvent.StartCounter) }, enabled = !state.busy) { Text(stringResource(Res.string.job_counter)) }
+                }
+            } else {
+                CounterPicker(counter, state.busy, onEvent)
+            }
         }
     }
     actions.quote?.let { quote ->
@@ -153,6 +164,23 @@ private fun LoadedJob(state: JobDetailState.Loaded, onEvent: (JobDetailEvent) ->
     }
     state.actionError?.let { Text(stringResource(it.message()), color = MaterialTheme.colorScheme.error) }
     if (actions.canCancel) CancelButton(enabled = !state.busy) { onEvent(JobDetailEvent.Cancel) }
+}
+
+/** Picks another time to send back; the technician then accepts or counters it. */
+@Composable
+private fun CounterPicker(form: CounterForm, busy: Boolean, onEvent: (JobDetailEvent) -> Unit) {
+    VisitTimePicker(
+        form.days,
+        form.day,
+        form.slots,
+        form.chosen,
+        onDay = { onEvent(JobDetailEvent.PickCounterDay(it)) },
+        onSlot = { onEvent(JobDetailEvent.PickCounterSlot(it)) },
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(AkfaaSpacing.sm)) {
+        Button(onClick = { onEvent(JobDetailEvent.SendCounter) }, enabled = form.chosen != null && !busy) { Text(stringResource(Res.string.job_counter_send)) }
+        TextButton(onClick = { onEvent(JobDetailEvent.CancelCounter) }) { Text(stringResource(Res.string.job_counter_keep)) }
+    }
 }
 
 /** The five stages as dots with labels; reached stages are filled. */

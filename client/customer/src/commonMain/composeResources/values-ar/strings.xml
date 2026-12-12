@@ -145,4 +145,8 @@
     <string name="job_cancel_confirm">هل تريد إلغاء هذا الطلب؟</string>
     <string name="job_cancel_yes">نعم، ألغِ الطلب</string>
     <string name="job_cancel_no">إبقاء الطلب</string>
+
+    <string name="job_counter">اقترح موعدًا آخر</string>
+    <string name="job_counter_send">أرسل هذا الموعد</string>
+    <string name="job_counter_keep">إبقاء موعدهم</string>
 </resources>

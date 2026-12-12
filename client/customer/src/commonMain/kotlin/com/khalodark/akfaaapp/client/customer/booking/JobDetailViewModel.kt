@@ -15,13 +15,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** The job detail screen's state. [busy] is true while an action is being sent. */
 sealed interface JobDetailState {
     data object Loading : JobDetailState
     data class Failed(val error: BookingError) : JobDetailState
-    data class Loaded(val job: JobDetail, val busy: Boolean = false, val actionError: BookingError? = null) : JobDetailState
+    data class Loaded(
+        val job: JobDetail,
+        val busy: Boolean = false,
+        val actionError: BookingError? = null,
+        val counter: CounterForm? = null,
+    ) : JobDetailState
 }
+
+/** The "propose another time" picker, open over the job. */
+data class CounterForm(val days: List<LocalDate>, val day: LocalDate, val slots: List<VisitSlot>, val chosen: Instant? = null)
 
 /** What the customer does on the job. */
 sealed interface JobDetailEvent {
@@ -30,6 +41,13 @@ sealed interface JobDetailEvent {
     data object Cancel : JobDetailEvent
     data class DecideQuote(val quoteId: String, val approve: Boolean) : JobDetailEvent
     data object ConfirmPayment : JobDetailEvent
+
+    /** Opens the picker to answer the technician's time with another one. */
+    data object StartCounter : JobDetailEvent
+    data class PickCounterDay(val day: LocalDate) : JobDetailEvent
+    data class PickCounterSlot(val start: Instant) : JobDetailEvent
+    data object SendCounter : JobDetailEvent
+    data object CancelCounter : JobDetailEvent
 }
 
 /**
@@ -65,7 +83,8 @@ fun progressStep(status: JobStatus): Int? = when (status) {
 private val CANCELLABLE = setOf(JobStatus.REQUESTED, JobStatus.NEGOTIATING, JobStatus.SCHEDULED, JobStatus.WORKER_ASSIGNED)
 
 /** Reads one job and sends the customer's actions on it, reading the job again after each. */
-class JobDetailViewModel(private val booking: BookingRepository) : ViewModel() {
+class JobDetailViewModel(private val booking: BookingRepository, clock: Clock) : ViewModel() {
+    private val calendar = VisitCalendar(clock)
     private val state = MutableStateFlow<JobDetailState>(JobDetailState.Loading)
     private var jobId: String? = null
 
@@ -93,7 +112,25 @@ class JobDetailViewModel(private val booking: BookingRepository) : ViewModel() {
             JobDetailEvent.Cancel -> act(id) { booking.cancel(id) }
             is JobDetailEvent.DecideQuote -> act(id) { booking.decideQuote(id, event.quoteId, event.approve) }
             JobDetailEvent.ConfirmPayment -> act(id) { booking.confirmPayment(id) }
+            JobDetailEvent.StartCounter -> updateLoaded {
+                val days = calendar.days()
+                it.copy(counter = CounterForm(days, days.first(), calendar.slots(days.first())), actionError = null)
+            }
+            is JobDetailEvent.PickCounterDay -> updateCounter { it.copy(day = event.day, slots = calendar.slots(event.day), chosen = null) }
+            is JobDetailEvent.PickCounterSlot -> updateCounter { it.copy(chosen = event.start) }
+            JobDetailEvent.CancelCounter -> updateLoaded { it.copy(counter = null) }
+            JobDetailEvent.SendCounter -> {
+                val start = (state.value as? JobDetailState.Loaded)?.counter?.chosen ?: return
+                act(id) { booking.counter(id, start) }
+            }
         }
+    }
+
+    private fun updateLoaded(change: (JobDetailState.Loaded) -> JobDetailState.Loaded) =
+        state.update { (it as? JobDetailState.Loaded)?.let(change) ?: it }
+
+    private fun updateCounter(change: (CounterForm) -> CounterForm) = updateLoaded { loaded ->
+        loaded.counter?.let { loaded.copy(counter = change(it)) } ?: loaded
     }
 
     private fun load(id: String) {

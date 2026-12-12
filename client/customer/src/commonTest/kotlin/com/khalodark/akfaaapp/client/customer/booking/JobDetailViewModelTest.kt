@@ -18,6 +18,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -25,6 +27,11 @@ class JobDetailViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val theirs = Proposal("pr-2", Party.PROVIDER, Instant.parse("2026-12-15T10:00:00Z"), pending = true)
     private val quote = Quote("q-1", Money(7_000), "Drain pump", pending = true)
+
+    /** Monday 14 Dec 2026, 10:30 in Amman. */
+    private val clock = object : Clock {
+        override fun now() = Instant.parse("2026-12-14T07:30:00Z")
+    }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -35,7 +42,7 @@ class JobDetailViewModelTest {
     @Test
     fun `the job is read once for the job shown and can be retried`() = runTest {
         val repository = FakeBookingRepository(details = listOf(BookingResult.Failed(BookingError.NoConnection), BookingResult.Done(jobDetail())))
-        val vm = JobDetailViewModel(repository)
+        val vm = JobDetailViewModel(repository, clock)
 
         vm.show("j-1")
         vm.show("j-1")
@@ -51,7 +58,7 @@ class JobDetailViewModelTest {
     @Test
     fun `a job left and shown again is read again`() = runTest {
         val repository = FakeBookingRepository(details = List(2) { BookingResult.Done(jobDetail()) })
-        val vm = JobDetailViewModel(repository)
+        val vm = JobDetailViewModel(repository, clock)
         vm.show("j-1")
         advanceUntilIdle()
 
@@ -67,7 +74,7 @@ class JobDetailViewModelTest {
         val negotiating = jobDetail(JobStatus.NEGOTIATING, proposals = listOf(theirs))
         val scheduled = jobDetail(JobStatus.SCHEDULED)
         val repository = FakeBookingRepository(details = listOf(BookingResult.Done(negotiating), BookingResult.Done(scheduled)), actions = listOf(BookingResult.Done(Unit)))
-        val vm = JobDetailViewModel(repository)
+        val vm = JobDetailViewModel(repository, clock)
         vm.show("j-1")
         advanceUntilIdle()
 
@@ -82,7 +89,7 @@ class JobDetailViewModelTest {
     fun `a refused action keeps the job on screen with the reason`() = runTest {
         val scheduled = jobDetail(JobStatus.SCHEDULED)
         val repository = FakeBookingRepository(details = listOf(BookingResult.Done(scheduled)), actions = listOf(BookingResult.Failed(BookingError.CancelWindowClosed)))
-        val vm = JobDetailViewModel(repository)
+        val vm = JobDetailViewModel(repository, clock)
         vm.show("j-1")
         advanceUntilIdle()
 
@@ -96,7 +103,7 @@ class JobDetailViewModelTest {
     fun `quotes and payment confirmation go to their calls`() = runTest {
         val detail = BookingResult.Done(jobDetail(JobStatus.QUOTE_SENT, quotes = listOf(quote)))
         val repository = FakeBookingRepository(details = List(4) { detail }, actions = List(3) { BookingResult.Done(Unit) })
-        val vm = JobDetailViewModel(repository)
+        val vm = JobDetailViewModel(repository, clock)
         vm.show("j-1")
         advanceUntilIdle()
 
@@ -136,5 +143,47 @@ class JobDetailViewModelTest {
         assertEquals(4, progressStep(JobStatus.PAID))
         assertEquals(null, progressStep(JobStatus.CANCELLED_BY_CUSTOMER))
         assertEquals(null, progressStep(JobStatus.DISPUTED))
+    }
+
+    @Test
+    fun `the customer can answer the technician's time with another one`() = runTest {
+        val negotiating = BookingResult.Done(jobDetail(JobStatus.NEGOTIATING, proposals = listOf(theirs)))
+        val repository = FakeBookingRepository(details = List(2) { negotiating }, actions = listOf(BookingResult.Done(Unit)))
+        val vm = JobDetailViewModel(repository, clock)
+        vm.show("j-1")
+        advanceUntilIdle()
+
+        vm.onEvent(JobDetailEvent.StartCounter)
+        val form = (vm.uiState.value as JobDetailState.Loaded).counter!!
+        assertEquals(LocalDate(2026, 12, 14), form.day)
+        assertEquals(false, form.slots.first { it.label == "12:00" }.available)
+        vm.onEvent(JobDetailEvent.PickCounterDay(LocalDate(2026, 12, 16)))
+        vm.onEvent(JobDetailEvent.PickCounterSlot(Instant.parse("2026-12-16T07:00:00Z")))
+        vm.onEvent(JobDetailEvent.SendCounter)
+        advanceUntilIdle()
+
+        assertEquals("counter 2026-12-16T07:00:00Z", repository.calls[1])
+        assertEquals(null, (vm.uiState.value as JobDetailState.Loaded).counter)
+    }
+
+    @Test
+    fun `a counter can be dropped and a refused one keeps the form open with the reason`() = runTest {
+        val negotiating = BookingResult.Done(jobDetail(JobStatus.NEGOTIATING, proposals = listOf(theirs)))
+        val repository = FakeBookingRepository(details = listOf(negotiating), actions = listOf(BookingResult.Failed(BookingError.TooSoon)))
+        val vm = JobDetailViewModel(repository, clock)
+        vm.show("j-1")
+        advanceUntilIdle()
+
+        vm.onEvent(JobDetailEvent.StartCounter)
+        vm.onEvent(JobDetailEvent.CancelCounter)
+        assertEquals(null, (vm.uiState.value as JobDetailState.Loaded).counter)
+
+        vm.onEvent(JobDetailEvent.StartCounter)
+        vm.onEvent(JobDetailEvent.PickCounterSlot(Instant.parse("2026-12-14T12:00:00Z")))
+        vm.onEvent(JobDetailEvent.SendCounter)
+        advanceUntilIdle()
+        val shown = vm.uiState.value as JobDetailState.Loaded
+        assertEquals(BookingError.TooSoon, shown.actionError)
+        assertEquals(Instant.parse("2026-12-14T12:00:00Z"), shown.counter?.chosen)
     }
 }

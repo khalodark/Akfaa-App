@@ -142,4 +142,8 @@
     <string name="job_cancel_confirm">Cancel this request?</string>
     <string name="job_cancel_yes">Yes, cancel</string>
     <string name="job_cancel_no">Keep it</string>
+
+    <string name="job_counter">Propose another time</string>
+    <string name="job_counter_send">Send this time</string>
+    <string name="job_counter_keep">Keep their time</string>
 </resources>
