@@ -127,4 +127,22 @@
     <string name="booking_error_changed">تغيّر هذا الطلب. هذه آخر حالة له.</string>
     <string name="booking_error_not_found">هذا الطلب لم يعد موجودًا.</string>
     <string name="booking_error_unavailable">حدث خطأ. حاول مرة أخرى بعد قليل.</string>
+
+    <!-- تفاصيل الطلب (صفحة التصميم 9) -->
+    <string-array name="job_steps">
+        <item>تم الطلب</item><item>مقبول</item><item>في الطريق</item><item>قيد العمل</item><item>تم</item>
+    </string-array>
+    <string name="job_address">العنوان: %1$s</string>
+    <string name="job_proposal">اقترح الفني موعد %1$s</string>
+    <string name="job_accept_time">قبول هذا الموعد</string>
+    <string name="job_waiting">بانتظار رد الفني.</string>
+    <string name="job_quote">سعر الإصلاح: %1$s د.أ</string>
+    <string name="job_quote_approve">موافقة</string>
+    <string name="job_quote_reject">رفض</string>
+    <string name="job_amount_due">المبلغ المطلوب نقدًا: %1$s د.أ</string>
+    <string name="job_confirm_payment">دفعت نقدًا</string>
+    <string name="job_cancel">إلغاء الطلب</string>
+    <string name="job_cancel_confirm">هل تريد إلغاء هذا الطلب؟</string>
+    <string name="job_cancel_yes">نعم، ألغِ الطلب</string>
+    <string name="job_cancel_no">إبقاء الطلب</string>
 </resources>

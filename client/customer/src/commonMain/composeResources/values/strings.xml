@@ -124,4 +124,22 @@
     <string name="booking_error_changed">This request has changed. Here is the latest.</string>
     <string name="booking_error_not_found">This request no longer exists.</string>
     <string name="booking_error_unavailable">Something went wrong. Try again in a moment.</string>
+
+    <!-- Job detail (design page 9; chat and live map come with the chat milestone) -->
+    <string-array name="job_steps">
+        <item>Requested</item><item>Accepted</item><item>On the way</item><item>Working</item><item>Done</item>
+    </string-array>
+    <string name="job_address">Address: %1$s</string>
+    <string name="job_proposal">The technician proposed %1$s</string>
+    <string name="job_accept_time">Accept this time</string>
+    <string name="job_waiting">Waiting for the technician to answer.</string>
+    <string name="job_quote">Repair price: %1$s JOD</string>
+    <string name="job_quote_approve">Approve</string>
+    <string name="job_quote_reject">Reject</string>
+    <string name="job_amount_due">To pay in cash: %1$s JOD</string>
+    <string name="job_confirm_payment">I paid in cash</string>
+    <string name="job_cancel">Cancel request</string>
+    <string name="job_cancel_confirm">Cancel this request?</string>
+    <string name="job_cancel_yes">Yes, cancel</string>
+    <string name="job_cancel_no">Keep it</string>
 </resources>
