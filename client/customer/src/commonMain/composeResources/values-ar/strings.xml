@@ -46,4 +46,11 @@
         <item>تموز</item><item>آب</item><item>أيلول</item><item>تشرين الأول</item><item>تشرين الثاني</item><item>كانون الأول</item>
     </string-array>
     <string name="date_day_month_time">%1$d %2$s، %3$s</string>
+
+    <string name="home_greeting">مرحبًا، %1$s</string>
+    <string name="home_greeting_plain">مرحبًا</string>
+    <string name="home_choose_service">اختر خدمة</string>
+    <string name="home_services_error">تعذّر تحميل الخدمات.</string>
+    <string name="home_job_title">صيانة %1$s</string>
+    <string name="home_track_chat">التتبع والمحادثة</string>
 </resources>

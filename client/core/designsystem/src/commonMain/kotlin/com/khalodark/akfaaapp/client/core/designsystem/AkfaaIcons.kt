@@ -54,6 +54,24 @@ object AkfaaIcons {
     /** A person: the Profile tab. */
     val Person: ImageVector by lazy { outline("person", "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6") }
 
+    /** A fridge: the Fridge service. */
+    val Fridge: ImageVector by lazy { outline("fridge", "M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM6 10h12M9 6v2M9 13v3") }
+
+    /** A front-loading washing machine: the Washer service. */
+    val Washer: ImageVector by lazy { outline("washer", "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM12 9a4 4 0 1 0 0 8a4 4 0 1 0 0-8M8 6h.01M11 6h.01") }
+
+    /** A wall air conditioner: the AC service. */
+    val AirConditioner: ImageVector by lazy { outline("ac", "M4 5h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM7 9h10M8 15l-1 3M12 15v3M16 15l1 3") }
+
+    /** A water drop: the Plumbing service. */
+    val Drop: ImageVector by lazy { outline("drop", "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z") }
+
+    /** A lightning bolt: the Electrical service. */
+    val Bolt: ImageVector by lazy { outline("bolt", "M13 3L5 14h6l-1 7 8-11h-6z") }
+
+    /** A chat bubble: Track & chat. */
+    val Chat: ImageVector by lazy { outline("chat", "M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", autoMirror = true) }
+
     private fun outline(name: String, pathData: String, autoMirror: Boolean = false): ImageVector =
         ImageVector.Builder(
             name = name,
