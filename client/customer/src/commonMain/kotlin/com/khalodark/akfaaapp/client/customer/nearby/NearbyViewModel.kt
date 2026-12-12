@@ -30,14 +30,21 @@ sealed interface NearbyResults {
     data class Loaded(val technicians: List<Technician>) : NearbyResults
 }
 
-/** What the Nearby tab shows; [opened] is the technician whose profile is open over the list. */
+/**
+ * What the Nearby tab shows; [opened] is the technician whose profile is open over the list.
+ * [categories] is the catalog, for the title and the profile's service names.
+ */
 data class NearbyUiState(
     val categoryId: String? = null,
-    val category: ServiceCategory? = null,
+    val categories: List<ServiceCategory> = emptyList(),
     val filters: Set<NearbyFilter> = setOf(NearbyFilter.Nearest),
     val results: NearbyResults = NearbyResults.Idle,
     val opened: Technician? = null,
 ) {
+    /** The chosen service, once the catalog is read. */
+    val category: ServiceCategory?
+        get() = categories.firstOrNull { it.id == categoryId }
+
     /** The loaded technicians that pass the chosen filters, in the backend's order. */
     val shown: List<Technician>
         get() = (results as? NearbyResults.Loaded)?.technicians.orEmpty().filter { technician ->
@@ -77,8 +84,8 @@ class NearbyViewModel(
     fun onEvent(event: NearbyEvent) {
         when (event) {
             is NearbyEvent.Choose -> {
-                state.update { it.copy(categoryId = event.categoryId, category = null, opened = null) }
-                readCategoryName(event.categoryId)
+                state.update { it.copy(categoryId = event.categoryId, opened = null) }
+                readCatalog()
                 search()
             }
             is NearbyEvent.Toggle -> {
@@ -91,11 +98,12 @@ class NearbyViewModel(
         }
     }
 
-    /** The category's names for the title; the catalog is cached, so this is usually instant. */
-    private fun readCategoryName(categoryId: String) {
+    /** Reads the catalog once for service names; it is cached by the repository, so this is usually instant. */
+    private fun readCatalog() {
+        if (state.value.categories.isNotEmpty()) return
         viewModelScope.launch {
-            val category = (catalog.categories() as? CatalogResult.Loaded)?.categories?.firstOrNull { it.id == categoryId }
-            state.update { if (it.categoryId == categoryId) it.copy(category = category) else it }
+            val categories = (catalog.categories() as? CatalogResult.Loaded)?.categories.orEmpty()
+            state.update { it.copy(categories = categories) }
         }
     }
 
