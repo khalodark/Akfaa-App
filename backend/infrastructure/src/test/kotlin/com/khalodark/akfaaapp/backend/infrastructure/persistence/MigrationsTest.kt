@@ -127,4 +127,106 @@ class MigrationsTest {
         execute(provider.format("Rejected", "REJECTED", "'ID photo unreadable'"))
         assertFailsWith<SQLException> { execute(provider.format("Bad", "LIVE", "NULL")) }
     }
+
+    /** A customer, a provider, a category and one REQUESTED job, for the V008 tests. */
+    private fun seedJob() {
+        migrations.migrate()
+        execute("INSERT INTO users (id, phone_e164) VALUES ('$CUSTOMER', '+962790000003')")
+        execute("INSERT INTO service_categories (id, name_ar, name_en, icon_key) VALUES ('$CATEGORY', 'كهرباء', 'Electrical', 'electrical')")
+        execute("INSERT INTO providers (id, type, display_name) VALUES ('$PROVIDER', 'FREELANCER', 'Sami')")
+        execute(
+            "INSERT INTO jobs (id, public_code, customer_id, provider_id, category_id, status) " +
+                "VALUES ('$JOB', 'AK-9', '$CUSTOMER', '$PROVIDER', '$CATEGORY', 'REQUESTED')",
+        )
+    }
+
+    @Test
+    fun `V008 creates the job workflow tables`() {
+        migrations.migrate()
+        val tables = query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'") { it.getString(1) }.toSet()
+        val workflow = setOf(
+            "job_proposals", "job_quotes", "late_checks", "provider_ledger_entries", "customer_ledger_entries",
+            "disputes", "ratings", "provider_sanctions",
+        )
+        assertTrue(tables.containsAll(workflow), "missing: ${workflow - tables}")
+    }
+
+    @Test
+    fun `a job has at most one pending proposal and one pending quote`() {
+        seedJob()
+        val proposal = "INSERT INTO job_proposals (job_id, round, proposed_by, proposed_start, status, expires_at) " +
+            "VALUES ('$JOB', %d, 'CUSTOMER', now() + interval '2 days', '%s', now() + interval '1 day')"
+        execute(proposal.format(1, "COUNTERED"))
+        execute(proposal.format(2, "PENDING"))
+        assertFailsWith<SQLException> { execute(proposal.format(3, "PENDING")) }
+
+        val quote = "INSERT INTO job_quotes (job_id, version, amount_fils, status) VALUES ('$JOB', %d, 20000, '%s')"
+        execute(quote.format(1, "SUPERSEDED"))
+        execute(quote.format(2, "PENDING"))
+        assertFailsWith<SQLException> { execute(quote.format(3, "PENDING")) }
+        assertFailsWith<SQLException> { execute(quote.format(2, "REJECTED")) }
+    }
+
+    @Test
+    fun `ledger lines and status history are append-only`() {
+        seedJob()
+        execute("INSERT INTO provider_ledger_entries (provider_id, job_id, type, amount_fils) VALUES ('$PROVIDER', '$JOB', 'COMMISSION_DUE', -5000)")
+        execute("INSERT INTO customer_ledger_entries (customer_id, type, amount_fils) VALUES ('$CUSTOMER', 'NOT_HOME_FEE_OWED', 5000)")
+        execute("INSERT INTO job_status_history (job_id, to_status, actor_role, occurred_at) VALUES ('$JOB', 'REQUESTED', 'CUSTOMER', now())")
+
+        assertFailsWith<SQLException> { execute("UPDATE provider_ledger_entries SET amount_fils = 0") }
+        assertFailsWith<SQLException> { execute("DELETE FROM provider_ledger_entries") }
+        assertFailsWith<SQLException> { execute("UPDATE customer_ledger_entries SET amount_fils = 0") }
+        assertFailsWith<SQLException> { execute("DELETE FROM job_status_history") }
+    }
+
+    @Test
+    fun `a job posts each kind of settlement line once and ledger types are constrained`() {
+        seedJob()
+        val line = "INSERT INTO provider_ledger_entries (provider_id, job_id, type, amount_fils) VALUES ('$PROVIDER', %s, '%s', -5000)"
+        execute(line.format("'$JOB'", "COMMISSION_DUE"))
+        assertFailsWith<SQLException> { execute(line.format("'$JOB'", "COMMISSION_DUE")) }
+        execute(line.format("NULL", "ADJUSTMENT"))
+        execute(line.format("NULL", "ADJUSTMENT"))
+        assertFailsWith<SQLException> { execute(line.format("NULL", "TIP")) }
+    }
+
+    @Test
+    fun `a status event is recorded once per idempotency key`() {
+        seedJob()
+        val event = "INSERT INTO job_status_history (job_id, to_status, actor_role, occurred_at, idempotency_key) " +
+            "VALUES ('$JOB', 'ON_THE_WAY', 'PROVIDER', now(), %s)"
+        execute(event.format("'k-1'"))
+        assertFailsWith<SQLException> { execute(event.format("'k-1'")) }
+        execute(event.format("NULL"))
+        execute(event.format("NULL"))
+    }
+
+    @Test
+    fun `ratings are 1 to 5 stars, once per rater and job, and a job has one open dispute`() {
+        seedJob()
+        val rating = "INSERT INTO ratings (job_id, rater_user_id, ratee_kind, ratee_id, stars) VALUES ('$JOB', '$CUSTOMER', 'PROVIDER', '$PROVIDER', %d)"
+        assertFailsWith<SQLException> { execute(rating.format(6)) }
+        execute(rating.format(5))
+        assertFailsWith<SQLException> { execute(rating.format(4)) }
+
+        val dispute = "INSERT INTO disputes (job_id, opened_by, reason, status, previous_job_status) VALUES ('$JOB', '$CUSTOMER', 'x', '%s', 'SCHEDULED')"
+        execute(dispute.format("RESOLVED"))
+        execute(dispute.format("OPEN"))
+        assertFailsWith<SQLException> { execute(dispute.format("OPEN")) }
+    }
+
+    @Test
+    fun `jobs record both payment confirmations`() {
+        seedJob()
+        execute("UPDATE jobs SET cash_received_at = now(), payment_confirmed_at = now() WHERE id = '$JOB'")
+        assertEquals(1, query("SELECT count(*) FROM jobs WHERE cash_received_at IS NOT NULL AND payment_confirmed_at IS NOT NULL") { it.getInt(1) }.single())
+    }
+
+    private companion object {
+        const val CUSTOMER = "00000000-0000-7000-8000-0000000000a1"
+        const val PROVIDER = "00000000-0000-7000-8000-0000000000b1"
+        const val CATEGORY = "00000000-0000-7000-8000-0000000000c2"
+        const val JOB = "00000000-0000-7000-8000-0000000000d1"
+    }
 }

@@ -1,5 +1,9 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.api.jobs.installRealtime
+import com.khalodark.akfaaapp.backend.api.jobs.realtimeRoutes
+import com.khalodark.akfaaapp.backend.api.jobs.chatRoutes
+import com.khalodark.akfaaapp.backend.api.jobs.jobRoutes
 import com.khalodark.akfaaapp.backend.api.auth.authRoutes
 import com.khalodark.akfaaapp.backend.api.auth.devOtpRoutes
 import com.khalodark.akfaaapp.backend.api.auth.installAccessTokenAuthentication
@@ -50,6 +54,7 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
     val errorReporter = get<ErrorReporter>()
     installProblemDetails(onUnexpectedError = errorReporter::report)
     installJson()
+    installRealtime()
     installAccessTokenAuthentication(tokens = get(), clock = get())
     if (config.auth.otpDemoCode != null) {
         // Loud on purpose: every account can be signed in to with the shared demo code (ADR-019).
@@ -68,6 +73,9 @@ fun Application.module(config: AppConfig, extraModules: List<Module> = emptyList
     routing {
         healthRoutes(readinessProbe = get(), appVersion = config.version)
         authRoutes(get())
+        jobRoutes(get())
+        chatRoutes(get())
+        realtimeRoutes(get())
         // Reads codes without SMS; never installed outside development.
         if (config.environment == Environment.DEVELOPMENT) devOtpRoutes(get())
     }

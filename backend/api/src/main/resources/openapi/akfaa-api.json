@@ -6,168 +6,3086 @@
     "description": "Backend API of the Akfaa home maintenance platform. docs/API.md is the human-readable design; this document lists only what the backend actually serves, and a test (OpenApiSpecTest) keeps the two in sync. Business endpoints live under /api/v1 (added from Phase 3). Errors use RFC 9457 application/problem+json with a stable code; every response carries X-Request-Id."
   },
   "servers": [
-    { "url": "/", "description": "The backend itself. The public domain is open item O-8." }
+    {
+      "url": "/",
+      "description": "The backend itself. The public domain is open item O-8."
+    }
   ],
   "tags": [
-    { "name": "system", "description": "Probes for the hosting platform. Not versioned and not public." },
-    { "name": "auth", "description": "Phone and OTP sign-in, tokens and the caller's account." },
-    { "name": "development", "description": "Local development helpers. Never served outside development." }
+    {
+      "name": "system",
+      "description": "Probes for the hosting platform. Not versioned and not public."
+    },
+    {
+      "name": "auth",
+      "description": "Phone and OTP sign-in, tokens and the caller's account."
+    },
+    {
+      "name": "development",
+      "description": "Local development helpers. Never served outside development."
+    },
+    {
+      "name": "jobs",
+      "description": "Booking, the visit, quotes, payment, ratings and disputes. Who may do what is checked per job and role; jobs the caller may not see answer 404."
+    },
+    {
+      "name": "provider",
+      "description": "The provider owner's own account."
+    },
+    {
+      "name": "admin",
+      "description": "Admin queues and actions. X-App admin and the ADMIN role; anyone else gets 403 request.forbidden."
+    },
+    {
+      "name": "chat",
+      "description": "Job chat and media upload slots. Chat is visible to the customer, the provider owner, the assigned worker and admins; admins read only."
+    },
+    {
+      "name": "realtime",
+      "description": "The live channel (ADR-013): one WebSocket per signed-in app session."
+    }
   ],
   "paths": {
     "/health/live": {
       "get": {
-        "tags": ["system"],
+        "tags": [
+          "system"
+        ],
         "operationId": "getLiveness",
         "summary": "Liveness: the process serves HTTP. Checks no dependencies.",
         "responses": {
           "200": {
             "description": "Alive.",
-            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-            "content": { "text/plain": { "schema": { "type": "string", "const": "OK" } } }
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "const": "OK"
+                }
+              }
+            }
           }
         }
       }
     },
     "/health/ready": {
       "get": {
-        "tags": ["system"],
+        "tags": [
+          "system"
+        ],
         "operationId": "getReadiness",
         "summary": "Readiness: the database answers and its schema is at least the version this build ships.",
         "responses": {
           "200": {
             "description": "Ready to take traffic.",
-            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReadinessReport" } } }
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessReport"
+                }
+              }
+            }
           },
           "503": {
             "description": "Not ready: the database is unreachable or migrations are pending.",
-            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReadinessReport" } } }
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessReport"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/v1/auth/otp/request": {
       "post": {
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "operationId": "requestOtp",
         "summary": "Send a 6-digit sign-in code by SMS to a Jordanian mobile number. Codes live 5 minutes; a new one may be asked for after 60 seconds.",
-        "parameters": [{ "$ref": "#/components/parameters/App" }, { "$ref": "#/components/parameters/RequestId" }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OtpRequestBody" } } } },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/App"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpRequestBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "A code was sent.",
-            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OtpRequestedResponse" } } }
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestedResponse"
+                }
+              }
+            }
           },
-          "400": { "$ref": "#/components/responses/Problem" },
-          "429": { "$ref": "#/components/responses/RetryLater" }
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          }
         }
       }
     },
     "/api/v1/auth/otp/verify": {
       "post": {
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "operationId": "verifyOtp",
         "summary": "Check the code and sign in to the app named by X-App. Creates the account on first sign-in; the admin app needs an allowlisted phone.",
-        "parameters": [{ "$ref": "#/components/parameters/App" }, { "$ref": "#/components/parameters/RequestId" }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OtpVerifyBody" } } } },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/App"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpVerifyBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Signed in.",
-            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionTokensResponse" } } }
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTokensResponse"
+                }
+              }
+            }
           },
-          "400": { "$ref": "#/components/responses/Problem" },
-          "403": { "$ref": "#/components/responses/Problem" },
-          "429": { "$ref": "#/components/responses/RetryLater" }
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          }
         }
       }
     },
     "/api/v1/auth/token/refresh": {
       "post": {
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "operationId": "refreshTokens",
         "summary": "Swap a refresh token for a new token pair. Each refresh token works once; reusing one ends the whole session.",
-        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshBody" } } } },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "New tokens.",
-            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionTokensResponse" } } }
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTokensResponse"
+                }
+              }
+            }
           },
-          "400": { "$ref": "#/components/responses/Problem" },
-          "401": { "$ref": "#/components/responses/Problem" },
-          "403": { "$ref": "#/components/responses/Problem" }
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          }
         }
       }
     },
     "/api/v1/auth/logout": {
       "post": {
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "operationId": "logout",
         "summary": "End the caller's session; its refresh tokens stop working.",
-        "security": [{ "accessToken": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
         "responses": {
-          "204": { "description": "Signed out.", "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } } },
-          "401": { "$ref": "#/components/responses/Problem" }
+          "204": {
+            "description": "Signed out.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          }
         }
       }
     },
     "/api/v1/me": {
       "get": {
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "operationId": "getMe",
         "summary": "The caller's own account.",
-        "security": [{ "accessToken": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The account.",
-            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MeResponse" } } }
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
           },
-          "401": { "$ref": "#/components/responses/Problem" }
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          }
         }
       }
     },
     "/api/v1/me/profile": {
       "put": {
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "operationId": "completeProfile",
         "summary": "The first-sign-in profile step: the caller's name and acceptance of the terms. Extra spaces in the name are removed.",
-        "security": [{ "accessToken": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfileBody" } } } },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Saved; the account with profileComplete true.",
-            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MeResponse" } } }
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
           },
-          "400": { "$ref": "#/components/responses/Problem" },
-          "401": { "$ref": "#/components/responses/Problem" },
-          "422": { "description": "profile.name_invalid (2 to 60 characters, at least 2 letters) or profile.terms_required.", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "description": "profile.name_invalid (2 to 60 characters, at least 2 letters) or profile.terms_required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
         }
       }
     },
     "/dev/otp-inbox": {
       "post": {
-        "tags": ["development"],
+        "tags": [
+          "development"
+        ],
         "operationId": "readDevOtpInbox",
         "summary": "Development only, never served elsewhere: the last code sent to a phone, so developers can sign in without SMS.",
-        "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DevOtpInboxBody" } } } },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevOtpInboxBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The code.",
-            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DevOtpInboxResponse" } } }
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevOtpInboxResponse"
+                }
+              }
+            }
           },
-          "400": { "$ref": "#/components/responses/Problem" },
-          "404": { "$ref": "#/components/responses/Problem" }
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "listJobs",
+        "summary": "The caller's jobs, newest first: a customer's own, a provider owner's provider's, a worker's assigned ones.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "AI_INTAKE",
+                "REQUESTED",
+                "NEGOTIATING",
+                "SCHEDULED",
+                "WORKER_ASSIGNED",
+                "ON_THE_WAY",
+                "ARRIVED",
+                "QUOTE_SENT",
+                "QUOTE_REJECTED",
+                "IN_PROGRESS",
+                "COMPLETED",
+                "PAID",
+                "DECLINED",
+                "EXPIRED",
+                "CANCELLED_BY_CUSTOMER",
+                "CANCELLED_BY_PROVIDER",
+                "CUSTOMER_NOT_HOME",
+                "PROVIDER_NO_SHOW",
+                "DISPUTED"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "requestVisit",
+        "summary": "A customer books a visit with one active provider that offers the service. Reserves the customer's discount and owed fee.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The job, REQUESTED, with the first proposal.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "getJob",
+        "summary": "Detail with proposals, quotes and the timeline.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/proposals": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "counterPropose",
+        "summary": "Answers the other side's pending proposal with a new time (NEGOTIATING).",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/proposals/{pid}/accept": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "acceptProposal",
+        "summary": "Accepts the other side's pending proposal (SCHEDULED). Records the visit fee and commission rate in force.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "description": "The pending proposal's ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/decline": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "declineRequest",
+        "summary": "The provider owner declines a request.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/cancel": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "cancelJob",
+        "summary": "Customer or provider owner cancels; a booked visit only until 2 hours before it (422 job.cancel_window_closed).",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/assign": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "assignWorker",
+        "summary": "A company owner assigns, or re-assigns until ON_THE_WAY, one of the company's workers.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/events": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "recordJobEvent",
+        "summary": "Provider-side visit events, offline-queueable. With Idempotency-Key a replay changes nothing.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobEventBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/quotes": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "sendQuote",
+        "summary": "The provider side quotes the repair. After an approved quote, only a higher price (re-approval needed).",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/quotes/{qid}/approve": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "approveQuote",
+        "summary": "The customer approves the pending quote (IN_PROGRESS).",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "qid",
+            "in": "path",
+            "required": true,
+            "description": "The pending quote's ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/quotes/{qid}/reject": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "rejectQuote",
+        "summary": "The customer rejects the pending quote (QUOTE_REJECTED, visit fee only).",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "qid",
+            "in": "path",
+            "required": true,
+            "description": "The pending quote's ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/payment-confirmation": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "confirmPayment",
+        "summary": "The customer confirms the cash payment. With the provider's cash receipt the job is PAID; unanswered, it becomes PAID 24 hours after the receipt.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/no-show-report": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "reportProviderNoShow",
+        "summary": "The customer reports the provider has not come; from 30 minutes after the start. Opens one admin late check.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/ratings": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "rateJob",
+        "summary": "Rates the other side of a PAID job, once.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/disputes": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "openDispute",
+        "summary": "Opens a dispute; the job is frozen in DISPUTED until an admin resolves it.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The job after the action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/provider/balance": {
+      "get": {
+        "tags": [
+          "provider"
+        ],
+        "operationId": "getProviderBalance",
+        "summary": "The provider owner's balance and ledger. Workers get 403.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The balance.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderBalanceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "adminListJobs",
+        "summary": "All jobs, newest first.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "AI_INTAKE",
+                "REQUESTED",
+                "NEGOTIATING",
+                "SCHEDULED",
+                "WORKER_ASSIGNED",
+                "ON_THE_WAY",
+                "ARRIVED",
+                "QUOTE_SENT",
+                "QUOTE_REJECTED",
+                "IN_PROGRESS",
+                "COMPLETED",
+                "PAID",
+                "DECLINED",
+                "EXPIRED",
+                "CANCELLED_BY_CUSTOMER",
+                "CANCELLED_BY_PROVIDER",
+                "CUSTOMER_NOT_HOME",
+                "PROVIDER_NO_SHOW",
+                "DISPUTED"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs/{id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "adminGetJob",
+        "summary": "Any job's detail.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/late-checks": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "listLateChecks",
+        "summary": "Open late checks, oldest first.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The queue.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateCheckListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/late-checks/{id}/resolve": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "resolveLateCheck",
+        "summary": "More time, arrived, or no-show (discount charged to the provider; 3 no-shows in 30 days suspend).",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The open late check's ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LateCheckResolveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/disputes": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "listDisputes",
+        "summary": "Open disputes, oldest first.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The queue.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/disputes/{id}/resolve": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "resolveDispute",
+        "summary": "Back to the status before the dispute, or to a terminal status. Money is settled with adjustments.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The open dispute's ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeResolveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/approve": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "approveProvider",
+        "summary": "PENDING_APPROVAL → ACTIVE. Audited.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The provider ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The provider account.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/reject": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "rejectProvider",
+        "summary": "PENDING_APPROVAL → REJECTED, with a reason. Audited.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The provider ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The provider account.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/verify": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "verifyProvider",
+        "summary": "Sets the verified badge (ACTIVE only). Audited.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The provider ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The provider account.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/warn": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "warnProvider",
+        "summary": "Records a warning, with a reason. Audited.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The provider ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The provider account.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/suspend": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "suspendProvider",
+        "summary": "ACTIVE → SUSPENDED, with a reason. Audited.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The provider ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The provider account.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/block": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "blockProvider",
+        "summary": "ACTIVE or SUSPENDED → BLOCKED, with a reason. Audited.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The provider ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The provider account.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/lift": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "liftProvider",
+        "summary": "SUSPENDED or BLOCKED → ACTIVE. Audited.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The provider ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The provider account.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/payments": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "recordCliqPayment",
+        "summary": "Records a CliQ transfer received from the provider (manual reconciliation, O-2).",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The provider ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CliqPaymentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The balance afterwards.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderBalanceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/adjustments": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "adjustProviderBalance",
+        "summary": "A signed adjustment to the provider's ledger, with a reason. Audited.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The provider ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/adjustments": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "adjustCustomerBalance",
+        "summary": "A signed adjustment to the customer's ledger, with a reason. Audited.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The customer's user ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/messages": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "operationId": "listMessages",
+        "summary": "The job's chat, oldest first.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "operationId": "sendMessage",
+        "summary": "Sends a message; idempotent by the client's message ID. Admins get 403.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The job ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored message (also on a replay).",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/media": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "operationId": "requestUploadSlot",
+        "summary": "A signed upload slot for a chat photo or voice note, after the type and size checks.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaSlotBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The slot.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaSlotResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/realtime": {
+      "get": {
+        "tags": [
+          "realtime"
+        ],
+        "operationId": "openRealtime",
+        "summary": "WebSocket upgrade. The server sends `ready`, then `job.updated` (the people on the job and admins), `message.new` (the people on the job) and `location.update` (the job's customer, while the provider is on the way). The provider sends `location.share` frames ({type, jobId, location}); positions are forwarded only, never stored. Refused commands get an `error` frame with a problem code. Frames are JSON (RealtimeEventDto, RealtimeCommandDto), at most 16 KB from the client; pings every 30 seconds.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/App"
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Switching protocols: the WebSocket is open."
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          }
         }
       }
     }
@@ -176,15 +3094,23 @@
     "headers": {
       "RequestId": {
         "description": "The request's correlation ID: the client's X-Request-Id when it is 1-64 characters of [A-Za-z0-9._-], otherwise a generated UUID.",
-        "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" }
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        }
       },
       "RetryAfter": {
         "description": "Seconds until the request may be retried.",
-        "schema": { "type": "integer" }
+        "schema": {
+          "type": "integer"
+        }
       },
       "IdempotentReplayed": {
         "description": "Present and true when the response is a replay of the first request with the same Idempotency-Key.",
-        "schema": { "type": "string", "const": "true" }
+        "schema": {
+          "type": "string",
+          "const": "true"
+        }
       }
     },
     "parameters": {
@@ -193,21 +3119,34 @@
         "in": "header",
         "required": true,
         "description": "The app signing in. A session belongs to one app, and its roles come from it.",
-        "schema": { "type": "string", "enum": ["customer", "provider", "admin"] }
+        "schema": {
+          "type": "string",
+          "enum": [
+            "customer",
+            "provider",
+            "admin"
+          ]
+        }
       },
       "RequestId": {
         "name": "X-Request-Id",
         "in": "header",
         "required": false,
         "description": "Optional client correlation ID, echoed back.",
-        "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" }
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        }
       },
       "IdempotencyKey": {
         "name": "Idempotency-Key",
         "in": "header",
         "required": false,
         "description": "A UUID that makes a retried POST, PUT, PATCH or DELETE safe. The first response is stored for 7 days and replayed for repeats with the same request; the same key with a different request gets 422 request.idempotency_key_reused, and a repeat while the first request runs gets 409 request.idempotency_in_progress.",
-        "schema": { "type": "string", "format": "uuid" }
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
       }
     },
     "schemas": {
@@ -215,9 +3154,18 @@
         "type": "object",
         "description": "RFC 9457 problem details. Clients show localized text based on code, never on detail.",
         "properties": {
-          "type": { "type": "string", "description": "URI reference identifying the problem type: /problems/{code}." },
-          "title": { "type": "string", "description": "Short English summary of the problem type." },
-          "status": { "type": "integer", "description": "The HTTP status code." },
+          "type": {
+            "type": "string",
+            "description": "URI reference identifying the problem type: /problems/{code}."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short English summary of the problem type."
+          },
+          "status": {
+            "type": "integer",
+            "description": "The HTTP status code."
+          },
           "code": {
             "type": "string",
             "description": "Stable, machine-readable error code.",
@@ -242,124 +3190,1568 @@
               "account.blocked",
               "profile.name_invalid",
               "profile.terms_required",
+              "request.forbidden",
+              "request.reason_required",
+              "job.invalid_transition",
+              "job.cancel_window_closed",
+              "job.proposal_too_soon",
+              "job.own_proposal",
+              "job.provider_unavailable",
+              "job.category_not_offered",
+              "job.booking_closed",
+              "job.not_a_company",
+              "job.worker_invalid",
+              "job.worker_required",
+              "job.location_required",
+              "job.not_at_address",
+              "job.not_home_too_early",
+              "job.no_message_sent",
+              "job.quote_not_increase",
+              "job.amount_mismatch",
+              "job.not_late_yet",
+              "job.already_rated",
+              "job.rating_invalid",
+              "money.amount_invalid",
+              "provider.status_invalid",
+              "chat.message_invalid",
+              "chat.media_invalid",
+              "chat.message_id_taken",
               "service.unavailable",
               "internal.unexpected"
             ]
           },
-          "detail": { "type": "string", "description": "Explanation for developers. Never shown to users." },
-          "requestId": { "type": "string", "description": "The request's X-Request-Id, for support." },
-          "retryAt": { "type": "string", "format": "date-time", "description": "When the request may be retried (rate limits and lockouts). Also sent as Retry-After in seconds." },
-          "attemptsLeft": { "type": "integer", "description": "Wrong-code attempts left before the code locks (auth.otp_wrong)." }
+          "detail": {
+            "type": "string",
+            "description": "Explanation for developers. Never shown to users."
+          },
+          "requestId": {
+            "type": "string",
+            "description": "The request's X-Request-Id, for support."
+          },
+          "retryAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the request may be retried (rate limits and lockouts). Also sent as Retry-After in seconds."
+          },
+          "attemptsLeft": {
+            "type": "integer",
+            "description": "Wrong-code attempts left before the code locks (auth.otp_wrong)."
+          }
         },
-        "required": ["type", "title", "status", "code"]
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ]
       },
       "ReadinessReport": {
         "type": "object",
         "properties": {
-          "status": { "type": "string", "enum": ["UP", "DOWN"] },
-          "version": { "type": "string", "description": "The backend build version." },
-          "database": { "type": "string", "enum": ["UP", "DOWN"] },
-          "schemaVersion": { "type": "string", "description": "The last applied migration, absent when unknown." },
-          "expectedSchemaVersion": { "type": "string", "description": "The newest migration this build ships." }
+          "status": {
+            "type": "string",
+            "enum": [
+              "UP",
+              "DOWN"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "description": "The backend build version."
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "UP",
+              "DOWN"
+            ]
+          },
+          "schemaVersion": {
+            "type": "string",
+            "description": "The last applied migration, absent when unknown."
+          },
+          "expectedSchemaVersion": {
+            "type": "string",
+            "description": "The newest migration this build ships."
+          }
         },
-        "required": ["status", "version", "database"]
+        "required": [
+          "status",
+          "version",
+          "database"
+        ]
       },
       "OtpRequestBody": {
         "type": "object",
         "properties": {
-          "phone": { "type": "string", "description": "A Jordanian mobile number as typed: 07X XXX XXXX, +962 7X…, 00962 7X…; Arabic-Indic digits are accepted." },
-          "deviceId": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$", "description": "A random ID the app keeps per installation; feeds the per-device send limit." }
+          "phone": {
+            "type": "string",
+            "description": "A Jordanian mobile number as typed: 07X XXX XXXX, +962 7X…, 00962 7X…; Arabic-Indic digits are accepted."
+          },
+          "deviceId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,64}$",
+            "description": "A random ID the app keeps per installation; feeds the per-device send limit."
+          }
         },
-        "required": ["phone", "deviceId"]
+        "required": [
+          "phone",
+          "deviceId"
+        ]
       },
       "OtpRequestedResponse": {
         "type": "object",
         "properties": {
-          "expiresAt": { "type": "string", "format": "date-time" },
-          "resendAt": { "type": "string", "format": "date-time", "description": "When a new code may be asked for." }
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resendAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a new code may be asked for."
+          }
         },
-        "required": ["expiresAt", "resendAt"]
+        "required": [
+          "expiresAt",
+          "resendAt"
+        ]
       },
       "OtpVerifyBody": {
         "type": "object",
         "properties": {
-          "phone": { "type": "string" },
-          "code": { "type": "string", "description": "The 6 digits from the SMS." },
-          "deviceId": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" }
+          "phone": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "The 6 digits from the SMS."
+          },
+          "deviceId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,64}$"
+          }
         },
-        "required": ["phone", "code", "deviceId"]
+        "required": [
+          "phone",
+          "code",
+          "deviceId"
+        ]
       },
       "RefreshBody": {
         "type": "object",
-        "properties": { "refreshToken": { "type": "string" } },
-        "required": ["refreshToken"]
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
       },
       "SessionUser": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "app": { "type": "string", "enum": ["CUSTOMER", "PROVIDER", "ADMIN"] },
-          "roles": { "type": "array", "items": { "type": "string", "enum": ["CUSTOMER", "PROVIDER_OWNER", "PROVIDER_WORKER", "ADMIN"] } },
-          "profileComplete": { "type": "boolean", "description": "False until the profile step (PUT /api/v1/me/profile) is done." }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "app": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "PROVIDER",
+              "ADMIN"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER",
+                "PROVIDER_OWNER",
+                "PROVIDER_WORKER",
+                "ADMIN"
+              ]
+            }
+          },
+          "profileComplete": {
+            "type": "boolean",
+            "description": "False until the profile step (PUT /api/v1/me/profile) is done."
+          }
         },
-        "required": ["id", "app", "roles", "profileComplete"]
+        "required": [
+          "id",
+          "app",
+          "roles",
+          "profileComplete"
+        ]
       },
       "SessionTokensResponse": {
         "type": "object",
         "description": "Store both tokens in the platform's secure storage. The access token is an ES256 JWT for the Authorization: Bearer header.",
         "properties": {
-          "accessToken": { "type": "string" },
-          "accessTokenExpiresAt": { "type": "string", "format": "date-time", "description": "15 minutes after issue." },
-          "refreshToken": { "type": "string", "description": "Opaque; works once." },
-          "refreshTokenExpiresAt": { "type": "string", "format": "date-time", "description": "30 days, sliding; admin sessions end 8 hours after sign-in." },
-          "user": { "$ref": "#/components/schemas/SessionUser" }
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "15 minutes after issue."
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque; works once."
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "30 days, sliding; admin sessions end 8 hours after sign-in."
+          },
+          "user": {
+            "$ref": "#/components/schemas/SessionUser"
+          }
         },
-        "required": ["accessToken", "accessTokenExpiresAt", "refreshToken", "refreshTokenExpiresAt", "user"]
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "refreshTokenExpiresAt",
+          "user"
+        ]
       },
       "MeResponse": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "phone": { "type": "string", "description": "The caller's own number in E.164, for example +962791234567." },
-          "app": { "type": "string", "enum": ["CUSTOMER", "PROVIDER", "ADMIN"] },
-          "roles": { "type": "array", "items": { "type": "string", "enum": ["CUSTOMER", "PROVIDER_OWNER", "PROVIDER_WORKER", "ADMIN"] } },
-          "displayName": { "type": ["string", "null"], "description": "Null before the profile step." },
-          "profileComplete": { "type": "boolean" }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phone": {
+            "type": "string",
+            "description": "The caller's own number in E.164, for example +962791234567."
+          },
+          "app": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "PROVIDER",
+              "ADMIN"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER",
+                "PROVIDER_OWNER",
+                "PROVIDER_WORKER",
+                "ADMIN"
+              ]
+            }
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null before the profile step."
+          },
+          "profileComplete": {
+            "type": "boolean"
+          }
         },
-        "required": ["id", "phone", "app", "roles", "displayName", "profileComplete"]
+        "required": [
+          "id",
+          "phone",
+          "app",
+          "roles",
+          "displayName",
+          "profileComplete"
+        ]
       },
       "ProfileBody": {
         "type": "object",
         "properties": {
-          "displayName": { "type": "string", "description": "2 to 60 characters with at least 2 letters." },
-          "acceptTerms": { "type": "boolean", "description": "Must be true." }
+          "displayName": {
+            "type": "string",
+            "description": "2 to 60 characters with at least 2 letters."
+          },
+          "acceptTerms": {
+            "type": "boolean",
+            "description": "Must be true."
+          }
         },
-        "required": ["displayName", "acceptTerms"]
+        "required": [
+          "displayName",
+          "acceptTerms"
+        ]
       },
       "DevOtpInboxBody": {
         "type": "object",
-        "properties": { "phone": { "type": "string" } },
-        "required": ["phone"]
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ]
       },
       "DevOtpInboxResponse": {
         "type": "object",
-        "properties": { "code": { "type": "string" } },
-        "required": ["code"]
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "MoneyDto": {
+        "type": "object",
+        "properties": {
+          "fils": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Integer fils (1 JOD = 1000 fils)."
+          },
+          "currency": {
+            "type": "string",
+            "default": "JOD"
+          }
+        },
+        "required": [
+          "fils"
+        ],
+        "description": "Money: integer fils and the currency."
+      },
+      "LocationDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateJobBody": {
+        "type": "object",
+        "properties": {
+          "providerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "address": {
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationDto"
+          },
+          "proposedStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "providerId",
+          "categoryId",
+          "address",
+          "location",
+          "proposedStart"
+        ]
+      },
+      "ProposalBody": {
+        "type": "object",
+        "properties": {
+          "proposedStart": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "proposedStart"
+        ]
+      },
+      "ReasonBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": []
+      },
+      "AssignBody": {
+        "type": "object",
+        "properties": {
+          "workerUserId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "workerUserId"
+        ]
+      },
+      "JobEventBody": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ON_THE_WAY",
+              "ARRIVED",
+              "CUSTOMER_NOT_HOME",
+              "COMPLETED",
+              "CASH_RECEIVED"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Device time. Kept unless more than 10 minutes ahead of the server or before the job's last change; then the server time is used and the history row is flagged."
+          },
+          "location": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocationDto"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for ARRIVED and CUSTOMER_NOT_HOME (within 150 m of the address)."
+          },
+          "amountFils": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "CASH_RECEIVED only: must equal the amount due."
+          }
+        },
+        "required": [
+          "type",
+          "occurredAt"
+        ]
+      },
+      "QuoteBody": {
+        "type": "object",
+        "properties": {
+          "amountFils": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "amountFils"
+        ]
+      },
+      "RatingBody": {
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "stars"
+        ]
+      },
+      "DisputeBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "JobResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "description": "Human-readable code such as AK-1001."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AI_INTAKE",
+              "REQUESTED",
+              "NEGOTIATING",
+              "SCHEDULED",
+              "WORKER_ASSIGNED",
+              "ON_THE_WAY",
+              "ARRIVED",
+              "QUOTE_SENT",
+              "QUOTE_REJECTED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "PAID",
+              "DECLINED",
+              "EXPIRED",
+              "CANCELLED_BY_CUSTOMER",
+              "CANCELLED_BY_PROVIDER",
+              "CUSTOMER_NOT_HOME",
+              "PROVIDER_NO_SHOW",
+              "DISPUTED"
+            ]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "providerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignedWorkerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocationDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scheduledStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "visitFee": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repair": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "owedFee": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "total": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amountDue": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cash the customer pays: total minus their discount plus any owed fee."
+          },
+          "commission": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Provider side and admins only."
+          },
+          "arrivedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cashReceivedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "paymentConfirmedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "customerId",
+          "categoryId",
+          "discount",
+          "owedFee",
+          "version"
+        ],
+        "description": "A job as the caller sees it. Null fields are omitted."
+      },
+      "ProposalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "round": {
+            "type": "integer"
+          },
+          "proposedBy": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "PROVIDER"
+            ]
+          },
+          "proposedStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "COUNTERED",
+              "EXPIRED",
+              "WITHDRAWN"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "round",
+          "proposedBy",
+          "proposedStart",
+          "status",
+          "expiresAt"
+        ]
+      },
+      "QuoteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "SUPERSEDED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "amount",
+          "status"
+        ]
+      },
+      "TimelineEntryDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AI_INTAKE",
+              "REQUESTED",
+              "NEGOTIATING",
+              "SCHEDULED",
+              "WORKER_ASSIGNED",
+              "ON_THE_WAY",
+              "ARRIVED",
+              "QUOTE_SENT",
+              "QUOTE_REJECTED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "PAID",
+              "DECLINED",
+              "EXPIRED",
+              "CANCELLED_BY_CUSTOMER",
+              "CANCELLED_BY_PROVIDER",
+              "CUSTOMER_NOT_HOME",
+              "PROVIDER_NO_SHOW",
+              "DISPUTED",
+              null
+            ]
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "AI_INTAKE",
+              "REQUESTED",
+              "NEGOTIATING",
+              "SCHEDULED",
+              "WORKER_ASSIGNED",
+              "ON_THE_WAY",
+              "ARRIVED",
+              "QUOTE_SENT",
+              "QUOTE_REJECTED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "PAID",
+              "DECLINED",
+              "EXPIRED",
+              "CANCELLED_BY_CUSTOMER",
+              "CANCELLED_BY_PROVIDER",
+              "CUSTOMER_NOT_HOME",
+              "PROVIDER_NO_SHOW",
+              "DISPUTED"
+            ]
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "PROVIDER",
+              "ADMIN",
+              "SYSTEM"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "to",
+          "actor",
+          "occurredAt"
+        ]
+      },
+      "JobDetailResponse": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/JobResponse"
+          },
+          "viewerRole": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "PROVIDER_OWNER",
+              "PROVIDER_WORKER",
+              "ADMIN"
+            ]
+          },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalDto"
+            }
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteDto"
+            }
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimelineEntryDto"
+            }
+          }
+        },
+        "required": [
+          "job",
+          "viewerRole",
+          "proposals",
+          "quotes",
+          "timeline"
+        ]
+      },
+      "JobPageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as cursor for the next page; absent on the last page."
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ProviderDecisionBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required to reject, warn, suspend or block; shown to the provider."
+          }
+        },
+        "required": []
+      },
+      "ProviderAccountResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "FREELANCER",
+              "SHOP",
+              "COMPANY"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_APPROVAL",
+              "ACTIVE",
+              "REJECTED",
+              "SUSPENDED",
+              "BLOCKED",
+              "DISABLED"
+            ]
+          },
+          "statusReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status"
+        ]
+      },
+      "CliqPaymentBody": {
+        "type": "object",
+        "properties": {
+          "amountFils": {
+            "type": "integer",
+            "format": "int64",
+            "exclusiveMinimum": 0
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "amountFils"
+        ]
+      },
+      "AdjustmentBody": {
+        "type": "object",
+        "properties": {
+          "amountFils": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Signed: positive credits the account, negative debits it. Not zero."
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountFils",
+          "reason"
+        ]
+      },
+      "LedgerEntryDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "COMMISSION_DUE",
+              "NO_SHOW_CREDIT",
+              "NO_SHOW_DISCOUNT_CHARGE",
+              "CLIQ_PAYMENT",
+              "ADJUSTMENT",
+              "DISCOUNT_REIMBURSEMENT",
+              "OWED_FEE_COLLECTED"
+            ]
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "dueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "type",
+          "amount"
+        ]
+      },
+      "ProviderBalanceResponse": {
+        "type": "object",
+        "properties": {
+          "providerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "overdue": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "blocked": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntryDto"
+            }
+          }
+        },
+        "required": [
+          "providerId",
+          "balance",
+          "overdue",
+          "blocked",
+          "entries"
+        ],
+        "description": "Negative balance means the provider owes the platform."
+      },
+      "LateCheckDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "jobId",
+          "openedAt"
+        ]
+      },
+      "LateCheckListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LateCheckDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "LateCheckResolveBody": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "MORE_TIME",
+              "ARRIVED",
+              "NO_SHOW"
+            ]
+          },
+          "newEta": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "DisputeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "previousJobStatus": {
+            "type": "string",
+            "enum": [
+              "AI_INTAKE",
+              "REQUESTED",
+              "NEGOTIATING",
+              "SCHEDULED",
+              "WORKER_ASSIGNED",
+              "ON_THE_WAY",
+              "ARRIVED",
+              "QUOTE_SENT",
+              "QUOTE_REJECTED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "PAID",
+              "DECLINED",
+              "EXPIRED",
+              "CANCELLED_BY_CUSTOMER",
+              "CANCELLED_BY_PROVIDER",
+              "CUSTOMER_NOT_HOME",
+              "PROVIDER_NO_SHOW",
+              "DISPUTED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "jobId",
+          "openedBy",
+          "reason",
+          "previousJobStatus"
+        ]
+      },
+      "DisputeListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisputeDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "DisputeResolveBody": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "AI_INTAKE",
+              "REQUESTED",
+              "NEGOTIATING",
+              "SCHEDULED",
+              "WORKER_ASSIGNED",
+              "ON_THE_WAY",
+              "ARRIVED",
+              "QUOTE_SENT",
+              "QUOTE_REJECTED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "PAID",
+              "DECLINED",
+              "EXPIRED",
+              "CANCELLED_BY_CUSTOMER",
+              "CANCELLED_BY_PROVIDER",
+              "CUSTOMER_NOT_HOME",
+              "PROVIDER_NO_SHOW",
+              "DISPUTED"
+            ],
+            "description": "The status before the dispute, or a terminal status."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "MessageBody": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated; a resend with the same ID is a replay."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "IMAGE",
+              "VOICE"
+            ]
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "blobKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "From POST /media; IMAGE and VOICE only."
+          },
+          "sentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ]
+      },
+      "MessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "senderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "senderRole": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "PROVIDER_OWNER",
+              "PROVIDER_WORKER",
+              "ADMIN",
+              "SYSTEM"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "IMAGE",
+              "VOICE",
+              "SYSTEM"
+            ]
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blobKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "jobId",
+          "senderId",
+          "senderRole",
+          "kind",
+          "sentAt",
+          "receivedAt"
+        ]
+      },
+      "MessagePageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as after for the next page."
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "MediaSlotBody": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "CHAT_IMAGE",
+              "CHAT_VOICE"
+            ]
+          },
+          "mime": {
+            "type": "string",
+            "description": "CHAT_IMAGE: image/jpeg, image/png, image/webp, image/heic (up to 10 MB). CHAT_VOICE: audio/mp4, audio/aac, audio/mpeg, audio/ogg (up to 5 MB)."
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "purpose",
+          "mime",
+          "bytes"
+        ]
+      },
+      "MediaSlotResponse": {
+        "type": "object",
+        "properties": {
+          "blobKey": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "PUT"
+            ]
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "blobKey",
+          "uploadUrl",
+          "method",
+          "headers",
+          "expiresAt"
+        ],
+        "description": "A signed upload slot, valid 15 minutes. Object storage is not chosen yet: until then the URL does not accept uploads."
+      },
+      "RealtimeEventDto": {
+        "type": "object",
+        "description": "A server → client WebSocket frame.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "job.updated",
+              "message.new",
+              "location.update",
+              "error"
+            ]
+          },
+          "job": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JobResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MessageDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jobId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "location": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocationDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A problem code, for error frames."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "RealtimeCommandDto": {
+        "type": "object",
+        "description": "A client → server WebSocket frame.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "location.share"
+            ]
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationDto"
+          }
+        },
+        "required": [
+          "type",
+          "jobId",
+          "location"
+        ]
       }
     },
     "responses": {
       "Problem": {
         "description": "An error, as RFC 9457 problem details.",
-        "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
       },
       "RetryLater": {
         "description": "Too many requests: auth.otp_too_soon, auth.otp_rate_limited or auth.otp_locked. retryAt says when to try again.",
-        "headers": { "Retry-After": { "$ref": "#/components/headers/RetryAfter" } },
-        "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
-      "accessToken": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "The access token from verify or refresh. Missing, invalid or expired: 401 auth.unauthenticated." }
+      "accessToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "The access token from verify or refresh. Missing, invalid or expired: 401 auth.unauthenticated."
+      }
     }
   }
 }

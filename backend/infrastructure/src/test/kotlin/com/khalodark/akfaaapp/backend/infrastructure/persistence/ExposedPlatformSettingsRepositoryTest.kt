@@ -35,6 +35,7 @@ class ExposedPlatformSettingsRepositoryTest {
                 noShowSuspendWindowDays = 30,
                 searchRadiusMeters = 10_000,
                 arrivalRadiusMeters = 150,
+                proposalTtlMinutes = 1_440,
             ),
             repository.load(),
         )

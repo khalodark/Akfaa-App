@@ -3,6 +3,41 @@ package com.khalodark.akfaaapp.backend.app
 import com.khalodark.akfaaapp.backend.api.health.ReadinessReport
 import com.khalodark.akfaaapp.backend.api.http.Problem
 import com.khalodark.akfaaapp.backend.api.http.ProblemCode
+import com.khalodark.akfaaapp.shared.apicontract.admin.ProviderDecisionBody
+import com.khalodark.akfaaapp.shared.apicontract.admin.ProviderAccountResponse
+import com.khalodark.akfaaapp.shared.apicontract.admin.CliqPaymentBody
+import com.khalodark.akfaaapp.shared.apicontract.admin.AdjustmentBody
+import com.khalodark.akfaaapp.shared.apicontract.admin.LedgerEntryDto
+import com.khalodark.akfaaapp.shared.apicontract.admin.ProviderBalanceResponse
+import com.khalodark.akfaaapp.shared.apicontract.admin.LateCheckDto
+import com.khalodark.akfaaapp.shared.apicontract.admin.LateCheckListResponse
+import com.khalodark.akfaaapp.shared.apicontract.admin.LateCheckResolveBody
+import com.khalodark.akfaaapp.shared.apicontract.admin.DisputeDto
+import com.khalodark.akfaaapp.shared.apicontract.admin.DisputeListResponse
+import com.khalodark.akfaaapp.shared.apicontract.admin.DisputeResolveBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MediaSlotBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MediaSlotResponse
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MessageBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MessageDto
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MessagePageResponse
+import com.khalodark.akfaaapp.shared.apicontract.jobs.MoneyDto
+import com.khalodark.akfaaapp.shared.apicontract.realtime.RealtimeCommandDto
+import com.khalodark.akfaaapp.shared.apicontract.realtime.RealtimeEventDto
+import com.khalodark.akfaaapp.shared.apicontract.jobs.LocationDto
+import com.khalodark.akfaaapp.shared.apicontract.jobs.CreateJobBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.ProposalBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.ReasonBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.AssignBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.JobEventBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.QuoteBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.RatingBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.DisputeBody
+import com.khalodark.akfaaapp.shared.apicontract.jobs.JobResponse
+import com.khalodark.akfaaapp.shared.apicontract.jobs.ProposalDto
+import com.khalodark.akfaaapp.shared.apicontract.jobs.QuoteDto
+import com.khalodark.akfaaapp.shared.apicontract.jobs.TimelineEntryDto
+import com.khalodark.akfaaapp.shared.apicontract.jobs.JobDetailResponse
+import com.khalodark.akfaaapp.shared.apicontract.jobs.JobPageResponse
 import com.khalodark.akfaaapp.shared.apicontract.auth.DevOtpInboxBody
 import com.khalodark.akfaaapp.shared.apicontract.auth.DevOtpInboxResponse
 import com.khalodark.akfaaapp.shared.apicontract.auth.MeResponse
@@ -100,6 +135,47 @@ class OpenApiSpecTest {
             "MeResponse" to MeResponse.serializer(),
             "DevOtpInboxBody" to DevOtpInboxBody.serializer(),
             "DevOtpInboxResponse" to DevOtpInboxResponse.serializer(),
+        ).forEach { (name, serializer) -> assertSchemaMatches(schema(name), serializer) }
+    }
+
+    @Test
+    fun `the job and admin schemas match the shared DTOs`() {
+        mapOf(
+            "MoneyDto" to MoneyDto.serializer(),
+            "LocationDto" to LocationDto.serializer(),
+            "CreateJobBody" to CreateJobBody.serializer(),
+            "ProposalBody" to ProposalBody.serializer(),
+            "ReasonBody" to ReasonBody.serializer(),
+            "AssignBody" to AssignBody.serializer(),
+            "JobEventBody" to JobEventBody.serializer(),
+            "QuoteBody" to QuoteBody.serializer(),
+            "RatingBody" to RatingBody.serializer(),
+            "DisputeBody" to DisputeBody.serializer(),
+            "JobResponse" to JobResponse.serializer(),
+            "ProposalDto" to ProposalDto.serializer(),
+            "QuoteDto" to QuoteDto.serializer(),
+            "TimelineEntryDto" to TimelineEntryDto.serializer(),
+            "JobDetailResponse" to JobDetailResponse.serializer(),
+            "JobPageResponse" to JobPageResponse.serializer(),
+            "ProviderDecisionBody" to ProviderDecisionBody.serializer(),
+            "ProviderAccountResponse" to ProviderAccountResponse.serializer(),
+            "CliqPaymentBody" to CliqPaymentBody.serializer(),
+            "AdjustmentBody" to AdjustmentBody.serializer(),
+            "LedgerEntryDto" to LedgerEntryDto.serializer(),
+            "ProviderBalanceResponse" to ProviderBalanceResponse.serializer(),
+            "LateCheckDto" to LateCheckDto.serializer(),
+            "LateCheckListResponse" to LateCheckListResponse.serializer(),
+            "LateCheckResolveBody" to LateCheckResolveBody.serializer(),
+            "DisputeDto" to DisputeDto.serializer(),
+            "DisputeListResponse" to DisputeListResponse.serializer(),
+            "DisputeResolveBody" to DisputeResolveBody.serializer(),
+            "MessageBody" to MessageBody.serializer(),
+            "MessageDto" to MessageDto.serializer(),
+            "MessagePageResponse" to MessagePageResponse.serializer(),
+            "MediaSlotBody" to MediaSlotBody.serializer(),
+            "MediaSlotResponse" to MediaSlotResponse.serializer(),
+            "RealtimeEventDto" to RealtimeEventDto.serializer(),
+            "RealtimeCommandDto" to RealtimeCommandDto.serializer(),
         ).forEach { (name, serializer) -> assertSchemaMatches(schema(name), serializer) }
     }
 

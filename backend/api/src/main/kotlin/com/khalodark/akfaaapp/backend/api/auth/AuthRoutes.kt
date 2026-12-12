@@ -186,7 +186,7 @@ private fun ApplicationCall.clientApp(): ClientApp =
         ?: throw ProblemException(ProblemCode.MALFORMED_REQUEST, "$APP_HEADER must be customer, provider or admin")
 
 /** The authenticated principal; only called inside `authenticate`, so it is always there. */
-private fun ApplicationCall.requirePrincipal(): Principal =
+internal fun ApplicationCall.requirePrincipal(): Principal =
     principal<Principal>() ?: throw ProblemException(ProblemCode.AUTH_UNAUTHENTICATED)
 
 /** Normalizes a typed phone number or answers 400 `auth.phone_invalid` (the reason stays out of logs). */

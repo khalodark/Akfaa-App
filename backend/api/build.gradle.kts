@@ -18,6 +18,8 @@ dependencies {
     implementation(libs.ktor.server.double.receive)
     api(libs.ktor.server.auth)
     implementation(libs.ktor.server.auth.jwt)
+    // Realtime channel (ADR-013).
+    api(libs.ktor.server.websockets)
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(testFixtures(projects.backend.application))
