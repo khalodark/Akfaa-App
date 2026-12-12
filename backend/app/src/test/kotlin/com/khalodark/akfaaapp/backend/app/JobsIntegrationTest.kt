@@ -50,7 +50,10 @@ class JobsIntegrationTest {
         connection.autoCommit = true // pool connections do not commit on their own
         connection.createStatement().use { statement ->
             statement.execute("INSERT INTO users (id, phone_e164) VALUES ('$ownerId', '$providerPhone')")
-            statement.execute("INSERT INTO providers (id, type, display_name, status) VALUES ('$providerId', 'FREELANCER', 'Sami', 'ACTIVE')")
+            statement.execute(
+                "INSERT INTO providers (id, type, display_name, status, base_location, travel_radius_m) VALUES " +
+                    "('$providerId', 'FREELANCER', 'Sami', 'ACTIVE', ST_SetSRID(ST_MakePoint(35.92, 31.95), 4326)::geography, 10000)",
+            )
             statement.execute("INSERT INTO provider_members (provider_id, user_id, role) VALUES ('$providerId', '$ownerId', 'OWNER')")
             statement.execute("INSERT INTO provider_services (provider_id, category_id) VALUES ('$providerId', '$categoryId')")
         }
@@ -94,6 +97,20 @@ class JobsIntegrationTest {
 
         val items = client.get("/api/v1/categories") { auth(customer) }.json()["items"]!!.jsonArray
         assertEquals(listOf("Fridge", "Washer", "AC", "Plumbing", "Electrical"), items.map { it.jsonObject.string("nameEn") })
+    }
+
+    @Test
+    fun `a customer finds the provider nearby and opens the profile`() = jobsTest { client ->
+        val customer = client.signIn("0791234567", "customer")
+
+        val found = client.get("/api/v1/discovery?lat=31.95&lng=35.91&categoryId=$categoryId") { auth(customer) }
+        assertEquals(HttpStatusCode.OK, found.status, found.bodyAsText())
+        val sami = found.json()["registered"]!!.jsonArray.single().jsonObject
+        assertEquals(providerId, sami.string("id"))
+
+        val profile = client.get("/api/v1/providers/$providerId") { auth(customer) }.json()
+        assertEquals("Sami", profile.string("displayName"))
+        assertEquals(5_000, profile["visitFee"]!!.jsonObject["fils"]!!.jsonPrimitive.long)
     }
 
     @Test

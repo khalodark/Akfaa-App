@@ -89,6 +89,7 @@ enum class ProblemCode(val code: String, val status: HttpStatusCode, val title: 
     CHAT_MESSAGE_INVALID("chat.message_invalid", HttpStatusCode.UnprocessableEntity, "Invalid message"),
     CHAT_MEDIA_INVALID("chat.media_invalid", HttpStatusCode.UnprocessableEntity, "Media not allowed"),
     CHAT_MESSAGE_ID_TAKEN("chat.message_id_taken", HttpStatusCode.Conflict, "Message ID already used"),
+    DISCOVERY_RADIUS_INVALID("discovery.radius_invalid", HttpStatusCode.UnprocessableEntity, "Search radius must be 1 m to 50 km"),
     SERVICE_UNAVAILABLE("service.unavailable", HttpStatusCode.ServiceUnavailable, "Service unavailable"),
     INTERNAL("internal.unexpected", HttpStatusCode.InternalServerError, "Unexpected error"),
 }

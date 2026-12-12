@@ -24,6 +24,11 @@ import com.khalodark.akfaaapp.shared.apicontract.jobs.MoneyDto
 import com.khalodark.akfaaapp.shared.apicontract.realtime.RealtimeCommandDto
 import com.khalodark.akfaaapp.shared.apicontract.realtime.RealtimeEventDto
 import com.khalodark.akfaaapp.shared.apicontract.catalog.CategoryListResponse
+import com.khalodark.akfaaapp.shared.apicontract.catalog.DiscoveryResponse
+import com.khalodark.akfaaapp.shared.apicontract.catalog.NearbyProviderDto
+import com.khalodark.akfaaapp.shared.apicontract.catalog.ProviderProfileResponse
+import com.khalodark.akfaaapp.shared.apicontract.catalog.ReviewDto
+import com.khalodark.akfaaapp.shared.apicontract.catalog.WorkingHoursDto
 import com.khalodark.akfaaapp.shared.apicontract.catalog.ServiceCategoryDto
 import com.khalodark.akfaaapp.shared.apicontract.jobs.LocationDto
 import com.khalodark.akfaaapp.shared.apicontract.jobs.CreateJobBody
@@ -180,6 +185,11 @@ class OpenApiSpecTest {
             "RealtimeCommandDto" to RealtimeCommandDto.serializer(),
             "ServiceCategoryDto" to ServiceCategoryDto.serializer(),
             "CategoryListResponse" to CategoryListResponse.serializer(),
+            "NearbyProviderDto" to NearbyProviderDto.serializer(),
+            "DiscoveryResponse" to DiscoveryResponse.serializer(),
+            "WorkingHoursDto" to WorkingHoursDto.serializer(),
+            "ReviewDto" to ReviewDto.serializer(),
+            "ProviderProfileResponse" to ProviderProfileResponse.serializer(),
         ).forEach { (name, serializer) -> assertSchemaMatches(schema(name), serializer) }
     }
 

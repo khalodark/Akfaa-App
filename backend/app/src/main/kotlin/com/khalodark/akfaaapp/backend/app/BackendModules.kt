@@ -4,7 +4,13 @@ import com.khalodark.akfaaapp.backend.application.realtime.RealtimeHub
 import com.khalodark.akfaaapp.backend.application.jobs.SendMessage
 import com.khalodark.akfaaapp.backend.application.jobs.ListMessages
 import com.khalodark.akfaaapp.backend.application.jobs.RequestUploadSlot
+import com.khalodark.akfaaapp.backend.api.catalog.DiscoveryEndpoints
 import com.khalodark.akfaaapp.backend.application.catalog.ListServiceCategories
+import com.khalodark.akfaaapp.backend.application.discovery.DiscoverProviders
+import com.khalodark.akfaaapp.backend.application.discovery.ProviderSearch
+import com.khalodark.akfaaapp.backend.application.discovery.PublicProviders
+import com.khalodark.akfaaapp.backend.application.discovery.ViewProviderProfile
+import com.khalodark.akfaaapp.backend.infrastructure.persistence.JdbcProviderDirectory
 import com.khalodark.akfaaapp.backend.application.catalog.ServiceCategoryRepository
 import com.khalodark.akfaaapp.backend.infrastructure.persistence.ExposedServiceCategoryRepository
 import com.khalodark.akfaaapp.backend.application.jobs.ChatEventPublisher
@@ -204,6 +210,13 @@ private fun jobsModule() = module {
     // Catalog: the bookable service categories (V012 seed, admin-editable later).
     single<ServiceCategoryRepository> { ExposedServiceCategoryRepository(get()) }
     singleOf(::ListServiceCategories)
+    // Discovery: nearby registered providers and public profiles, read with PostGIS in plain SQL.
+    single { JdbcProviderDirectory(get()) }
+    single<ProviderSearch> { get<JdbcProviderDirectory>() }
+    single<PublicProviders> { get<JdbcProviderDirectory>() }
+    singleOf(::DiscoverProviders)
+    singleOf(::ViewProviderProfile)
+    singleOf(::DiscoveryEndpoints)
     // Realtime (ADR-013): job changes and chat messages go to connected clients through the hub.
     single { RealtimeHub(get(), get(), get()) }
     single<JobEventPublisher> { get<RealtimeHub>() }

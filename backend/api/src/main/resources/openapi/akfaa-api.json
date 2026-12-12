@@ -490,6 +490,169 @@
         }
       }
     },
+    "/api/v1/discovery": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "discoverProviders",
+        "summary": "Registered providers near the job address who offer the service. Only distances are returned, never provider locations. Customer app only.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "description": "Latitude of the job address (not stored).",
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "description": "Longitude of the job address (not stored).",
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": true,
+            "description": "The service.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "radiusM",
+            "in": "query",
+            "required": false,
+            "description": "Search radius in metres, 1 to 50000. Defaults to the platform search radius (10 km).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50000
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Result order; distance breaks ties.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DISTANCE",
+                "RATING",
+                "OPEN_NOW"
+              ],
+              "default": "DISTANCE"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Providers in the chosen order (at most 100).",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/providers/{id}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "getProviderProfile",
+        "summary": "A live provider's public profile with app ratings and the platform visit fee. Customer app only.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The profile.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/jobs": {
       "get": {
         "tags": [
@@ -3259,6 +3422,7 @@
               "chat.message_invalid",
               "chat.media_invalid",
               "chat.message_id_taken",
+              "discovery.radius_invalid",
               "service.unavailable",
               "internal.unexpected"
             ]
@@ -4797,6 +4961,218 @@
             "items": {
               "$ref": "#/components/schemas/ServiceCategoryDto"
             }
+          }
+        }
+      },
+      "NearbyProviderDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "displayName",
+          "verified",
+          "yearsExperience",
+          "distanceM",
+          "ratingAvg",
+          "ratingCount",
+          "openNow"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "yearsExperience": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "distanceM": {
+            "type": "integer"
+          },
+          "ratingAvg": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ratingCount": {
+            "type": "integer"
+          },
+          "openNow": {
+            "type": "boolean",
+            "description": "Within today's working hours in Jordan and not on time off."
+          }
+        }
+      },
+      "DiscoveryResponse": {
+        "type": "object",
+        "required": [
+          "registered"
+        ],
+        "description": "Google listings will be added later as a separate field.",
+        "properties": {
+          "registered": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NearbyProviderDto"
+            }
+          }
+        }
+      },
+      "WorkingHoursDto": {
+        "type": "object",
+        "required": [
+          "weekday",
+          "opens",
+          "closes"
+        ],
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7,
+            "description": "ISO weekday, 1 = Monday."
+          },
+          "opens": {
+            "type": "string",
+            "description": "HH:mm, Jordan time."
+          },
+          "closes": {
+            "type": "string"
+          }
+        }
+      },
+      "ReviewDto": {
+        "type": "object",
+        "required": [
+          "stars",
+          "tags",
+          "comment",
+          "at"
+        ],
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProviderProfileResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "displayName",
+          "type",
+          "bio",
+          "yearsExperience",
+          "verified",
+          "travelRadiusM",
+          "categoryIds",
+          "hours",
+          "ratingAvg",
+          "ratingCount",
+          "reviews",
+          "visitFee"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "FREELANCER",
+              "SHOP",
+              "COMPANY"
+            ]
+          },
+          "bio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "yearsExperience": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "travelRadiusM": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingHoursDto"
+            }
+          },
+          "ratingAvg": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ratingCount": {
+            "type": "integer"
+          },
+          "reviews": {
+            "type": "array",
+            "description": "The 10 newest app ratings.",
+            "items": {
+              "$ref": "#/components/schemas/ReviewDto"
+            }
+          },
+          "visitFee": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       }

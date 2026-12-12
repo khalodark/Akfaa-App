@@ -190,6 +190,7 @@ class ProblemDetailsTest {
                 "chat.message_invalid" to 422,
                 "chat.media_invalid" to 422,
                 "chat.message_id_taken" to 409,
+                "discovery.radius_invalid" to 422,
                 "service.unavailable" to 503,
                 "internal.unexpected" to 500,
             ),
