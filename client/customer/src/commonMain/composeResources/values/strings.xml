@@ -102,4 +102,26 @@
         <item>Monday</item><item>Tuesday</item><item>Wednesday</item><item>Thursday</item>
         <item>Friday</item><item>Saturday</item><item>Sunday</item>
     </string-array>
+
+    <!-- Booking (no design page: a plain form until one is drawn) -->
+    <string name="request_title">Request a visit</string>
+    <string name="request_with">with %1$s</string>
+    <string name="request_fee">Visit fee: %1$s JOD, paid in cash</string>
+    <string name="request_day">Day</string>
+    <string name="request_today">Today</string>
+    <string name="request_day_label">%1$s %2$d</string>
+    <string-array name="weekdays_short">
+        <item>Mon</item><item>Tue</item><item>Wed</item><item>Thu</item><item>Fri</item><item>Sat</item><item>Sun</item>
+    </string-array>
+    <string name="request_time">Time</string>
+    <string name="request_address">Address</string>
+    <string name="request_address_hint">Street, building, floor</string>
+    <string name="request_description">What’s wrong? (optional)</string>
+    <string name="request_send">Send request</string>
+    <string name="booking_error_too_soon">That time is too soon. Pick one at least 2 hours from now.</string>
+    <string name="booking_error_provider">This technician can’t take this request right now.</string>
+    <string name="booking_error_cancel_window">You can’t cancel within 2 hours of the visit.</string>
+    <string name="booking_error_changed">This request has changed. Here is the latest.</string>
+    <string name="booking_error_not_found">This request no longer exists.</string>
+    <string name="booking_error_unavailable">Something went wrong. Try again in a moment.</string>
 </resources>

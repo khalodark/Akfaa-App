@@ -105,4 +105,26 @@
         <item>الاثنين</item><item>الثلاثاء</item><item>الأربعاء</item><item>الخميس</item>
         <item>الجمعة</item><item>السبت</item><item>الأحد</item>
     </string-array>
+
+    <!-- الحجز (لا توجد صفحة تصميم بعد) -->
+    <string name="request_title">اطلب زيارة</string>
+    <string name="request_with">مع %1$s</string>
+    <string name="request_fee">رسوم الزيارة: %1$s د.أ، تُدفع نقدًا</string>
+    <string name="request_day">التاريخ</string>
+    <string name="request_today">اليوم</string>
+    <string name="request_day_label">%1$s %2$d</string>
+    <string-array name="weekdays_short">
+        <item>الاثنين</item><item>الثلاثاء</item><item>الأربعاء</item><item>الخميس</item><item>الجمعة</item><item>السبت</item><item>الأحد</item>
+    </string-array>
+    <string name="request_time">الوقت</string>
+    <string name="request_address">العنوان</string>
+    <string name="request_address_hint">الشارع، البناية، الطابق</string>
+    <string name="request_description">ما المشكلة؟ (اختياري)</string>
+    <string name="request_send">أرسل الطلب</string>
+    <string name="booking_error_too_soon">هذا الوقت قريب جدًا. اختر وقتًا بعد ساعتين على الأقل.</string>
+    <string name="booking_error_provider">لا يستطيع هذا الفني استقبال الطلب الآن.</string>
+    <string name="booking_error_cancel_window">لا يمكن الإلغاء قبل الزيارة بأقل من ساعتين.</string>
+    <string name="booking_error_changed">تغيّر هذا الطلب. هذه آخر حالة له.</string>
+    <string name="booking_error_not_found">هذا الطلب لم يعد موجودًا.</string>
+    <string name="booking_error_unavailable">حدث خطأ. حاول مرة أخرى بعد قليل.</string>
 </resources>
