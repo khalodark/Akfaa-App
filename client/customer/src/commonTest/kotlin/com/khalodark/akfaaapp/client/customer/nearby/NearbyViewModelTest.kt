@@ -135,4 +135,24 @@ class NearbyViewModelTest {
         assertEquals(null, vm.uiState.value.opened)
         assertEquals(NearbyResults.Loaded(listOf(khaled)), vm.uiState.value.results)
     }
+
+    @Test
+    fun `the visit form opens over the profile and closing the profile closes both`() = runTest {
+        val repository = FakeDiscoveryRepository(nearby = listOf(NearbyResult.Loaded(listOf(khaled))))
+        val vm = viewModel(repository)
+        vm.onEvent(NearbyEvent.Choose("c-2"))
+        advanceUntilIdle()
+        vm.onEvent(NearbyEvent.Open(khaled))
+
+        vm.onEvent(NearbyEvent.RequestVisit)
+        assertEquals(true, vm.uiState.value.requesting)
+        vm.onEvent(NearbyEvent.CloseRequest)
+        assertEquals(false, vm.uiState.value.requesting)
+        assertEquals(khaled, vm.uiState.value.opened)
+
+        vm.onEvent(NearbyEvent.RequestVisit)
+        vm.onEvent(NearbyEvent.CloseProfile)
+        assertEquals(false, vm.uiState.value.requesting)
+        assertEquals(null, vm.uiState.value.opened)
+    }
 }

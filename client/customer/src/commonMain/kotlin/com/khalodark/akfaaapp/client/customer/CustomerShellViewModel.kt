@@ -11,8 +11,24 @@ class CustomerShellViewModel : ViewModel() {
 
     val selectedTab: StateFlow<CustomerTab> = selected.asStateFlow()
 
+    private val openJob = MutableStateFlow<String?>(null)
+
+    /** The job shown over My requests, or null for the list. */
+    val openJobId: StateFlow<String?> = openJob.asStateFlow()
+
     /** Shows [tab]. */
     fun select(tab: CustomerTab) {
         selected.value = tab
+    }
+
+    /** Shows job [id] on the Requests tab (from Home, a new booking or the list). */
+    fun openJob(id: String) {
+        openJob.value = id
+        selected.value = CustomerTab.Requests
+    }
+
+    /** Goes back from the job to the list. */
+    fun closeJob() {
+        openJob.value = null
     }
 }

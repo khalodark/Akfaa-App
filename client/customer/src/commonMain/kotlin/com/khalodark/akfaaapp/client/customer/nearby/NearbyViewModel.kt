@@ -31,7 +31,8 @@ sealed interface NearbyResults {
 }
 
 /**
- * What the Nearby tab shows; [opened] is the technician whose profile is open over the list.
+ * What the Nearby tab shows; [opened] is the technician whose profile is open over the list, and
+ * [requesting] puts the Request a visit form over that profile.
  * [categories] is the catalog, for the title and the profile's service names.
  */
 data class NearbyUiState(
@@ -40,6 +41,7 @@ data class NearbyUiState(
     val filters: Set<NearbyFilter> = setOf(NearbyFilter.Nearest),
     val results: NearbyResults = NearbyResults.Idle,
     val opened: Technician? = null,
+    val requesting: Boolean = false,
 ) {
     /** The chosen service, once the catalog is read. */
     val category: ServiceCategory?
@@ -67,6 +69,8 @@ sealed interface NearbyEvent {
     data object Retry : NearbyEvent
     data class Open(val technician: Technician) : NearbyEvent
     data object CloseProfile : NearbyEvent
+    data object RequestVisit : NearbyEvent
+    data object CloseRequest : NearbyEvent
 }
 
 /** Searches registered technicians around the customer for the chosen service. */
@@ -84,7 +88,7 @@ class NearbyViewModel(
     fun onEvent(event: NearbyEvent) {
         when (event) {
             is NearbyEvent.Choose -> {
-                state.update { it.copy(categoryId = event.categoryId, opened = null) }
+                state.update { it.copy(categoryId = event.categoryId, opened = null, requesting = false) }
                 readCatalog()
                 search()
             }
@@ -94,7 +98,9 @@ class NearbyViewModel(
             }
             NearbyEvent.Retry -> search()
             is NearbyEvent.Open -> state.update { it.copy(opened = event.technician) }
-            NearbyEvent.CloseProfile -> state.update { it.copy(opened = null) }
+            NearbyEvent.CloseProfile -> state.update { it.copy(opened = null, requesting = false) }
+            NearbyEvent.RequestVisit -> state.update { it.copy(requesting = it.opened != null) }
+            NearbyEvent.CloseRequest -> state.update { it.copy(requesting = false) }
         }
     }
 

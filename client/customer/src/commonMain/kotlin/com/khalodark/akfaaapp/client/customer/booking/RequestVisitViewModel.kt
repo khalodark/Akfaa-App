@@ -72,9 +72,11 @@ class RequestVisitViewModel(
 
     val uiState: StateFlow<RequestVisitState> = state.asStateFlow()
 
-    /** Sets whom and what the visit is for; the form starts on today. */
+    /** Sets whom and what the visit is for; the form starts on today, fresh after a request was made. */
     fun start(providerId: String, categoryId: String) {
-        if (this.providerId == providerId && this.categoryId == categoryId) return
+        val same = this.providerId == providerId && this.categoryId == categoryId
+        if (same && state.value.createdJobId == null) return
+        lastAttempt = null
         this.providerId = providerId
         this.categoryId = categoryId
         val today = clock.now().toLocalDateTime(AMMAN).date

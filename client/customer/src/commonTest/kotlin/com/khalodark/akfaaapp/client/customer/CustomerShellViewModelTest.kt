@@ -14,4 +14,16 @@ class CustomerShellViewModelTest {
 
         assertEquals(CustomerTab.Requests, viewModel.selectedTab.value)
     }
+
+    @Test
+    fun `opening a job shows it on the Requests tab until it is closed`() {
+        val viewModel = CustomerShellViewModel()
+
+        viewModel.openJob("j-1")
+        assertEquals(CustomerTab.Requests, viewModel.selectedTab.value)
+        assertEquals("j-1", viewModel.openJobId.value)
+
+        viewModel.closeJob()
+        assertEquals(null, viewModel.openJobId.value)
+    }
 }

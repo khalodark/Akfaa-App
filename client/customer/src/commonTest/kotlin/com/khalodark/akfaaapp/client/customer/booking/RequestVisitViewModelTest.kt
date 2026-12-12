@@ -133,4 +133,18 @@ class RequestVisitViewModelTest {
         assertEquals(emptyList(), nowhere.sent)
         assertTrue(lost.uiState.value.noLocation)
     }
+
+    @Test
+    fun `after a request is made the next start gives a fresh form`() = runTest {
+        val vm = viewModel(FakeBookingRepository(requests = listOf(BookingResult.Done("j-1"))))
+        vm.onEvent(RequestVisitEvent.PickSlot(Instant.parse("2026-12-14T12:00:00Z")))
+        vm.onEvent(RequestVisitEvent.Address("Al-Salam St. 12"))
+        vm.onEvent(RequestVisitEvent.Send)
+        advanceUntilIdle()
+
+        vm.start(providerId = "p-1", categoryId = "c-2")
+
+        assertEquals(null, vm.uiState.value.createdJobId)
+        assertEquals("", vm.uiState.value.address)
+    }
 }
