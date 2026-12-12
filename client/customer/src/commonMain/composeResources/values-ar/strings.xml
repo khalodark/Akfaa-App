@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_nearby">بالقرب</string>
+    <string name="tab_requests">الطلبات</string>
+    <string name="tab_profile">الحساب</string>
+
+    <string name="requests_title">طلباتي</string>
+    <string name="requests_empty_title">لا توجد طلبات بعد</string>
+    <string name="requests_empty_body">عندما تحجز فنيًا، يظهر طلبك هنا.</string>
+    <string name="requests_error_no_connection">أنت غير متصل. تحقق من الاتصال وحاول مجددًا.</string>
+    <string name="requests_error_unavailable">تعذّر تحميل طلباتك. حاول بعد قليل.</string>
+    <string name="requests_retry">حاول مجددًا</string>
+    <string name="requests_refresh">تحديث</string>
+    <string name="requests_load_more">عرض الطلبات الأقدم</string>
+    <string name="requests_code">طلب رقم %1$s</string>
+    <string name="requests_visit_at">الزيارة: %1$s</string>
+    <string name="requests_total">المجموع: %1$s د.أ</string>
+
+    <string name="status_ai_intake">قيد الوصف</string>
+    <string name="status_requested">تم الطلب</string>
+    <string name="status_negotiating">تحديد الموعد</string>
+    <string name="status_scheduled">مجدول</string>
+    <string name="status_worker_assigned">تم تعيين فني</string>
+    <string name="status_on_the_way">في الطريق</string>
+    <string name="status_arrived">وصل</string>
+    <string name="status_quote_sent">عرض سعر بانتظار موافقتك</string>
+    <string name="status_in_progress">قيد العمل</string>
+    <string name="status_completed">مكتمل</string>
+    <string name="status_paid">مدفوع</string>
+    <string name="status_declined">مرفوض</string>
+    <string name="status_expired">منتهي</string>
+    <string name="status_cancelled_by_customer">ملغى</string>
+    <string name="status_cancelled_by_provider">ألغاه الفني</string>
+    <string name="status_customer_not_home">لم تكن في المنزل</string>
+    <string name="status_provider_no_show">لم يحضر الفني</string>
+    <string name="status_quote_rejected">رُفض عرض السعر</string>
+    <string name="status_disputed">قيد النزاع</string>
+
+    <string name="home_coming_title">الخدمات قادمة قريبًا</string>
+    <string name="home_coming_body">وصف المشكلة واختيار الخدمة في الخطوة القادمة.</string>
+    <string name="nearby_coming_body">البحث عن فنيين بالقرب منك في الخطوة القادمة.</string>
+</resources>

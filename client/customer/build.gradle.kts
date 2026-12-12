@@ -22,3 +22,7 @@ kotlin {
         }
     }
 }
+
+compose.resources {
+    packageOfResClass = "com.khalodark.akfaaapp.client.customer.resources"
+}

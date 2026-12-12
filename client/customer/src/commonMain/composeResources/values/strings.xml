@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bottom navigation (design page 5) -->
+    <string name="tab_home">Home</string>
+    <string name="tab_nearby">Nearby</string>
+    <string name="tab_requests">Requests</string>
+    <string name="tab_profile">Profile</string>
+
+    <!-- My requests -->
+    <string name="requests_title">My requests</string>
+    <string name="requests_empty_title">No requests yet</string>
+    <string name="requests_empty_body">When you book a technician, your request shows up here.</string>
+    <string name="requests_error_no_connection">You’re offline. Check your connection and try again.</string>
+    <string name="requests_error_unavailable">We couldn’t load your requests. Try again in a moment.</string>
+    <string name="requests_retry">Try again</string>
+    <string name="requests_refresh">Refresh</string>
+    <string name="requests_load_more">Show older requests</string>
+    <string name="requests_code">Request #%1$s</string>
+    <string name="requests_visit_at">Visit: %1$s</string>
+    <string name="requests_total">Total: %1$s JOD</string>
+
+    <!-- Job statuses (REQUIREMENTS.md §6.1) -->
+    <string name="status_ai_intake">Describing</string>
+    <string name="status_requested">Requested</string>
+    <string name="status_negotiating">Agreeing a time</string>
+    <string name="status_scheduled">Scheduled</string>
+    <string name="status_worker_assigned">Technician assigned</string>
+    <string name="status_on_the_way">On the way</string>
+    <string name="status_arrived">Arrived</string>
+    <string name="status_quote_sent">Quote to approve</string>
+    <string name="status_in_progress">Working</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_paid">Paid</string>
+    <string name="status_declined">Declined</string>
+    <string name="status_expired">Expired</string>
+    <string name="status_cancelled_by_customer">Cancelled</string>
+    <string name="status_cancelled_by_provider">Cancelled by technician</string>
+    <string name="status_customer_not_home">Not home</string>
+    <string name="status_provider_no_show">Technician didn’t come</string>
+    <string name="status_quote_rejected">Quote declined</string>
+    <string name="status_disputed">In dispute</string>
+
+    <!-- Tabs not built yet -->
+    <string name="home_coming_title">Services are coming next</string>
+    <string name="home_coming_body">Describing a problem and choosing a service come in the next step.</string>
+    <string name="nearby_coming_body">Finding technicians near you comes in the next step.</string>
+</resources>
