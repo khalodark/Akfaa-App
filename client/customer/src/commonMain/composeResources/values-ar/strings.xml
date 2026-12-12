@@ -51,4 +51,31 @@
     <string name="home_services_error">تعذّر تحميل الخدمات.</string>
     <string name="home_job_title">صيانة %1$s</string>
     <string name="home_track_chat">التتبع والمحادثة</string>
+
+    <!-- القريبون (صفحة التصميم 7؛ الخريطة لاحقًا) -->
+    <string name="nearby_choose_body">اختر خدمة لترى الفنيين القريبين منك.</string>
+    <string name="nearby_choose_action">اختر خدمة</string>
+    <plurals name="nearby_count">
+        <item quantity="zero">لا يوجد فنيون قريبون</item>
+        <item quantity="one">فني واحد قريب</item>
+        <item quantity="two">فنيان قريبان</item>
+        <item quantity="few">%1$d فنيين قريبين</item>
+        <item quantity="many">%1$d فنيًا قريبًا</item>
+        <item quantity="other">%1$d فني قريب</item>
+    </plurals>
+    <string name="nearby_filter_open_now">مفتوح الآن</string>
+    <string name="nearby_filter_top_rated">4.5+</string>
+    <string name="nearby_filter_nearest">الأقرب</string>
+    <string name="nearby_filter_verified">موثّق</string>
+    <string name="nearby_id_verified">هوية موثّقة</string>
+    <string name="nearby_rating">%1$s (%2$d)</string>
+    <string name="nearby_unrated">جديد</string>
+    <string name="nearby_km">%1$s كم</string>
+    <string name="nearby_open">مفتوح</string>
+    <string name="nearby_closed">مغلق</string>
+    <string name="nearby_row_details">%1$s · %2$s · %3$s</string>
+    <string name="nearby_empty">لا يوجد فنيون يقدمون هذه الخدمة بالقرب منك حتى الآن.</string>
+    <string name="nearby_no_match">لا يوجد فنيون يطابقون هذه الفلاتر.</string>
+    <string name="nearby_no_location">نحتاج عنوانك لإيجاد الفنيين القريبين منك.</string>
+    <string name="nearby_error_unavailable">تعذّر البحث عن فنيين. حاول مرة أخرى بعد قليل.</string>
 </resources>
