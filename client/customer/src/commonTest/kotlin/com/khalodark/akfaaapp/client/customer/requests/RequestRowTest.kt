@@ -41,7 +41,8 @@ class RequestRowTest {
     }
 
     @Test
-    fun `the visit time is shown in Amman time`() {
-        assertEquals("2026-12-14 12:00", Instant.parse("2026-12-14T09:00:00Z").ammanDateTime())
+    fun `the visit time is read in Amman time`() {
+        assertEquals(AmmanTime(day = 14, month = 12, time = "12:00"), Instant.parse("2026-12-14T09:00:00Z").inAmman())
+        assertEquals(AmmanTime(day = 1, month = 1, time = "01:05"), Instant.parse("2026-12-31T22:05:00Z").inAmman())
     }
 }

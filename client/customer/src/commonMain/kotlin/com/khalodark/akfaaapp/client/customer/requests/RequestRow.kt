@@ -30,11 +30,14 @@ fun Money.dinars(): String {
     return "$sign$whole.$rest"
 }
 
-/** The time in Jordan as "yyyy-MM-dd HH:mm". Localized month names and digits come later (open item in the M1 report). */
-fun Instant.ammanDateTime(): String {
+/** A moment as shown to customers: day and month (1–12) in Jordan, and the 24-hour time. */
+data class AmmanTime(val day: Int, val month: Int, val time: String)
+
+/** Reads this moment in Asia/Amman; the screen adds the month name in the app language. */
+fun Instant.inAmman(): AmmanTime {
     val local = toLocalDateTime(AMMAN)
     fun two(value: Int) = value.toString().padStart(2, '0')
-    return "${local.year}-${two(local.month.ordinal + 1)}-${two(local.day)} ${two(local.hour)}:${two(local.minute)}"
+    return AmmanTime(day = local.day, month = local.month.ordinal + 1, time = "${two(local.hour)}:${two(local.minute)}")
 }
 
 private const val FILS_PER_DINAR = 1_000L

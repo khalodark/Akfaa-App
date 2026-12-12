@@ -39,6 +39,9 @@ import com.khalodark.akfaaapp.client.customer.resources.requests_total
 import com.khalodark.akfaaapp.client.customer.resources.requests_visit_at
 import com.khalodark.akfaaapp.client.data.jobs.JobSummary
 import com.khalodark.akfaaapp.client.data.jobs.JobsError
+import com.khalodark.akfaaapp.client.customer.resources.date_day_month_time
+import com.khalodark.akfaaapp.client.customer.resources.months_short
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -118,10 +121,18 @@ private fun JobRow(job: JobSummary) {
                 Text(stringResource(Res.string.requests_code, job.code), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 StatusChip(stringResource(job.status.label()), job.status.tone())
             }
-            job.scheduledStart?.let { Text(stringResource(Res.string.requests_visit_at, it.ammanDateTime()), style = MaterialTheme.typography.bodyMedium) }
+            job.scheduledStart?.let { Text(stringResource(Res.string.requests_visit_at, visitTime(it)), style = MaterialTheme.typography.bodyMedium) }
             job.total?.let { Text(stringResource(Res.string.requests_total, it.dinars()), style = MaterialTheme.typography.bodyMedium) }
         }
     }
+}
+
+/** A visit time as "14 Dec, 12:00" in the app language. */
+@Composable
+internal fun visitTime(at: kotlin.time.Instant): String {
+    val local = at.inAmman()
+    val month = stringArrayResource(Res.array.months_short)[local.month - 1]
+    return stringResource(Res.string.date_day_month_time, local.day, month, local.time)
 }
 
 /** Centres a message block in the remaining space. */

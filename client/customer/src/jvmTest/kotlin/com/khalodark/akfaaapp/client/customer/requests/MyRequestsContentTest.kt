@@ -31,7 +31,7 @@ class MyRequestsContentTest {
 
         onNodeWithText("Request #FX-2041").assertExists()
         onNodeWithText("On the way").assertExists()
-        onNodeWithText("Visit: 2026-12-14 12:00").assertExists()
+        onNodeWithText("Visit: 14 Dec, 12:00").assertExists()
         onNodeWithText("Total: 45.500 JOD").assertExists()
     }
 
@@ -48,6 +48,7 @@ class MyRequestsContentTest {
         onNodeWithText("طلباتي").assertExists()
         onNodeWithText("في الطريق").assertExists()
         onNodeWithText("المجموع: 45.500 د.أ").assertExists()
+        onNodeWithText("الزيارة: 14 كانون الأول، 12:00").assertExists()
         assertEquals(LayoutDirection.Rtl, direction)
     }
 
