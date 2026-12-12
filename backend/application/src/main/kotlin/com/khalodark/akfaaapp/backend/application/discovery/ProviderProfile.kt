@@ -1,5 +1,7 @@
 package com.khalodark.akfaaapp.backend.application.discovery
 
+import com.khalodark.akfaaapp.backend.application.auth.ClientApp
+import com.khalodark.akfaaapp.backend.application.auth.Principal
 import com.khalodark.akfaaapp.backend.application.jobs.ProviderType
 import com.khalodark.akfaaapp.backend.application.settings.PlatformSettingsRepository
 import com.khalodark.akfaaapp.shared.domain.money.Money
@@ -40,10 +42,22 @@ interface PublicProviders {
 /** A profile as the customer app shows it: the provider plus the platform visit fee they charge. */
 data class ProviderProfile(val provider: PublicProvider, val visitFee: Money?)
 
-/** `GET /providers/{id}`: a live provider's public profile, or null (shown as 404). */
+/** The answer to a profile request. */
+sealed interface ProfileResult {
+    data class Found(val profile: ProviderProfile) : ProfileResult
+
+    /** Unknown, or not live: both look the same to the caller. */
+    data object NotFound : ProfileResult
+
+    /** Only the customer app reads provider profiles here; admins have their own endpoints. */
+    data object Forbidden : ProfileResult
+}
+
+/** `GET /providers/{id}`: a live provider's public profile for a customer. */
 class ViewProviderProfile(private val providers: PublicProviders, private val settings: PlatformSettingsRepository) {
-    suspend operator fun invoke(id: Uuid): ProviderProfile? {
-        val provider = providers.find(id) ?: return null
-        return ProviderProfile(provider, settings.load().visitFeeFils?.let(::Money))
+    suspend operator fun invoke(caller: Principal, id: Uuid): ProfileResult {
+        if (caller.app != ClientApp.CUSTOMER) return ProfileResult.Forbidden
+        val provider = providers.find(id) ?: return ProfileResult.NotFound
+        return ProfileResult.Found(ProviderProfile(provider, settings.load().visitFeeFils?.let(::Money)))
     }
 }

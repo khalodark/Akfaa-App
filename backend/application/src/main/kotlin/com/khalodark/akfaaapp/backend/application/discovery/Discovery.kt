@@ -1,5 +1,7 @@
 package com.khalodark.akfaaapp.backend.application.discovery
 
+import com.khalodark.akfaaapp.backend.application.auth.ClientApp
+import com.khalodark.akfaaapp.backend.application.auth.Principal
 import com.khalodark.akfaaapp.backend.application.settings.PlatformSettingsRepository
 import com.khalodark.akfaaapp.backend.application.time.Clock
 import com.khalodark.akfaaapp.shared.domain.geo.GeoPoint
@@ -40,6 +42,9 @@ data class DiscoveryQuery(val point: GeoPoint, val categoryId: Uuid, val radiusM
 sealed interface DiscoveryResult {
     data class Found(val providers: List<NearbyProvider>) : DiscoveryResult
     data object InvalidRadius : DiscoveryResult
+
+    /** Only the customer app searches for providers. */
+    data object Forbidden : DiscoveryResult
 }
 
 /** Finds registered providers near the job address and orders them as asked (`GET /discovery`). */
@@ -48,7 +53,8 @@ class DiscoverProviders(
     private val settings: PlatformSettingsRepository,
     private val clock: Clock,
 ) {
-    suspend operator fun invoke(query: DiscoveryQuery): DiscoveryResult {
+    suspend operator fun invoke(caller: Principal, query: DiscoveryQuery): DiscoveryResult {
+        if (caller.app != ClientApp.CUSTOMER) return DiscoveryResult.Forbidden
         val radius = query.radiusM ?: settings.load().searchRadiusMeters
         if (radius !in 1..MAX_RADIUS_M) return DiscoveryResult.InvalidRadius
         val found = search.nearby(SearchArea(query.point, query.categoryId, radius, clock.now()))

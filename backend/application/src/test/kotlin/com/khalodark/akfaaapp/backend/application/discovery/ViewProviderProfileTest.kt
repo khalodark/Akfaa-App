@@ -7,7 +7,6 @@ import com.khalodark.akfaaapp.shared.domain.money.Money
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.uuid.Uuid
 
 class ViewProviderProfileTest {
@@ -32,14 +31,20 @@ class ViewProviderProfileTest {
         override suspend fun load() = JobWorld.DEFAULT_SETTINGS
     }
     private val view = ViewProviderProfile(profiles, settings)
+    private val world = JobWorld()
 
     @Test
     fun `a live provider's profile comes with the platform visit fee`() = runTest {
-        assertEquals(ProviderProfile(khaled, visitFee = Money(5_000)), view(khaled.id))
+        assertEquals(ProfileResult.Found(ProviderProfile(khaled, visitFee = Money(5_000))), view(world.customer, khaled.id))
     }
 
     @Test
     fun `an unknown or not live provider has no profile`() = runTest {
-        assertNull(view(Uuid.generateV7()))
+        assertEquals(ProfileResult.NotFound, view(world.customer, Uuid.generateV7()))
+    }
+
+    @Test
+    fun `only the customer app reads provider profiles`() = runTest {
+        assertEquals(ProfileResult.Forbidden, view(world.freelancerOwner, khaled.id))
     }
 }

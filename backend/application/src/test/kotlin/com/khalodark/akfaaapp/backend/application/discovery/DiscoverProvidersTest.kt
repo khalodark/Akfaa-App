@@ -37,10 +37,12 @@ class DiscoverProvidersTest {
         override suspend fun load() = JobWorld.DEFAULT_SETTINGS
     }
     private val discover = DiscoverProviders(search, settings, clock)
+    private val world = JobWorld()
+    private val customer = world.customer
 
     @Test
     fun `the default search uses the platform radius and lists the nearest first`() = runTest {
-        val result = discover(DiscoveryQuery(home, washer, radiusM = null, sort = DiscoverySort.DISTANCE))
+        val result = discover(customer, DiscoveryQuery(home, washer, radiusM = null, sort = DiscoverySort.DISTANCE))
 
         assertEquals(DiscoveryResult.Found(listOf(near, unratedNear, mid, far)), result)
         assertEquals(listOf(SearchArea(home, washer, 10_000, clock.now())), search.asked)
@@ -48,29 +50,38 @@ class DiscoverProvidersTest {
 
     @Test
     fun `sorting by rating puts the best rated first and unrated providers last`() = runTest {
-        val result = discover(DiscoveryQuery(home, washer, radiusM = null, sort = DiscoverySort.RATING))
+        val result = discover(customer, DiscoveryQuery(home, washer, radiusM = null, sort = DiscoverySort.RATING))
 
         assertEquals(DiscoveryResult.Found(listOf(mid, near, unratedNear, far)), result)
     }
 
     @Test
     fun `sorting by open now puts open providers first, nearest first within each group`() = runTest {
-        val result = discover(DiscoveryQuery(home, washer, radiusM = null, sort = DiscoverySort.OPEN_NOW))
+        val result = discover(customer, DiscoveryQuery(home, washer, radiusM = null, sort = DiscoverySort.OPEN_NOW))
 
         assertEquals(DiscoveryResult.Found(listOf(mid, far, near, unratedNear)), result)
     }
 
     @Test
     fun `the customer can widen the radius up to 50 km`() = runTest {
-        discover(DiscoveryQuery(home, washer, radiusM = 50_000, sort = DiscoverySort.DISTANCE))
+        discover(customer, DiscoveryQuery(home, washer, radiusM = 50_000, sort = DiscoverySort.DISTANCE))
 
         assertEquals(50_000, search.asked.single().radiusM)
     }
 
     @Test
     fun `a radius outside 1 m to 50 km is refused without searching`() = runTest {
-        assertEquals(DiscoveryResult.InvalidRadius, discover(DiscoveryQuery(home, washer, radiusM = 50_001, sort = DiscoverySort.DISTANCE)))
-        assertEquals(DiscoveryResult.InvalidRadius, discover(DiscoveryQuery(home, washer, radiusM = 0, sort = DiscoverySort.DISTANCE)))
+        assertEquals(DiscoveryResult.InvalidRadius, discover(customer, DiscoveryQuery(home, washer, radiusM = 50_001, sort = DiscoverySort.DISTANCE)))
+        assertEquals(DiscoveryResult.InvalidRadius, discover(customer, DiscoveryQuery(home, washer, radiusM = 0, sort = DiscoverySort.DISTANCE)))
+        assertEquals(emptyList(), search.asked)
+    }
+
+    @Test
+    fun `only the customer app searches for providers`() = runTest {
+        val query = DiscoveryQuery(home, washer, radiusM = null, sort = DiscoverySort.DISTANCE)
+
+        assertEquals(DiscoveryResult.Forbidden, discover(world.freelancerOwner, query))
+        assertEquals(DiscoveryResult.Forbidden, discover(world.admin, query))
         assertEquals(emptyList(), search.asked)
     }
 }
