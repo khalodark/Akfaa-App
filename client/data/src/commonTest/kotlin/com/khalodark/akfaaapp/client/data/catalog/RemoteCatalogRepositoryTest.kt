@@ -42,7 +42,7 @@ class RemoteCatalogRepositoryTest {
     }
 
     @Test
-    fun `a loaded catalog is kept for the session, so the second call does not go to the network`() = runTest {
+    fun `a loaded catalog is kept for the session so the second call does not go to the network`() = runTest {
         val repository = repository { json(twoCategories) }
 
         repository.categories()
