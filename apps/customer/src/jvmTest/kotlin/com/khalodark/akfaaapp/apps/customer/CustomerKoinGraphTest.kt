@@ -4,6 +4,7 @@ import com.khalodark.akfaaapp.client.core.localization.LanguageController
 import com.khalodark.akfaaapp.client.core.network.ApiConfig
 import com.khalodark.akfaaapp.client.core.platform.AppDirectories
 import com.khalodark.akfaaapp.client.data.auth.AuthRepository
+import com.khalodark.akfaaapp.client.data.jobs.JobsRepository
 import io.ktor.client.engine.HttpClientEngine
 import java.nio.file.Files
 import kotlin.test.Test
@@ -32,11 +33,12 @@ class CustomerKoinGraphTest {
     }
 
     @Test
-    fun `the customer app graph starts and resolves the language controller and sign-in`() {
+    fun `the customer app graph starts and resolves the language controller, sign-in and jobs`() {
         val app = koinApplication { modules(customerAppModules + temporaryDirectories) }
 
         assertNotNull(app.koin.getOrNull<LanguageController>())
         assertNotNull(app.koin.getOrNull<AuthRepository>())
+        assertNotNull(app.koin.getOrNull<JobsRepository>())
         app.close()
     }
 }

@@ -42,6 +42,18 @@ object AkfaaIcons {
         outline("shield", "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4")
     }
 
+    /** A house: the Home tab. */
+    val Home: ImageVector by lazy { outline("home", "M4 10.5L12 4l8 6.5V20h-5v-6h-6v6H4z") }
+
+    /** A map pin: the Nearby tab and addresses. */
+    val Place: ImageVector by lazy { outline("place", "M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11zM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4") }
+
+    /** A bulleted list: the Requests tab; mirrored in right-to-left layouts. */
+    val List: ImageVector by lazy { outline("list", "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01", autoMirror = true) }
+
+    /** A person: the Profile tab. */
+    val Person: ImageVector by lazy { outline("person", "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6") }
+
     private fun outline(name: String, pathData: String, autoMirror: Boolean = false): ImageVector =
         ImageVector.Builder(
             name = name,

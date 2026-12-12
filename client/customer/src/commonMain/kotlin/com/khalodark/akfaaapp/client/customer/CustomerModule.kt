@@ -1,6 +1,11 @@
 package com.khalodark.akfaaapp.client.customer
 
+import com.khalodark.akfaaapp.client.customer.requests.MyRequestsViewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
-/** Customer-only features register their ViewModels and use cases here. */
-val customerModule = module { }
+/** Customer-only ViewModels. Needs the jobs data module. */
+val customerModule = module {
+    viewModelOf(::CustomerShellViewModel)
+    viewModelOf(::MyRequestsViewModel)
+}
