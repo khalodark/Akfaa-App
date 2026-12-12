@@ -41,4 +41,5 @@ fun Instant.inAmman(): AmmanTime {
 }
 
 private const val FILS_PER_DINAR = 1_000L
-private val AMMAN = TimeZone.of("Asia/Amman")
+/** Jordan's time zone: visit times are chosen and shown in it. */
+internal val AMMAN = TimeZone.of("Asia/Amman")
