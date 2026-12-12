@@ -37,7 +37,6 @@
     <string name="status_quote_rejected">رُفض عرض السعر</string>
     <string name="status_disputed">قيد النزاع</string>
 
-    <string name="nearby_coming_body">البحث عن فنيين بالقرب منك في الخطوة القادمة.</string>
     <!-- أسماء الأشهر الشامية كما تُستخدم في الأردن -->
     <string-array name="months_short">
         <item>كانون الثاني</item><item>شباط</item><item>آذار</item><item>نيسان</item><item>أيار</item><item>حزيران</item>

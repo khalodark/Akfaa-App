@@ -40,8 +40,6 @@
     <string name="status_quote_rejected">Quote declined</string>
     <string name="status_disputed">In dispute</string>
 
-    <!-- Nearby is not built yet -->
-    <string name="nearby_coming_body">Finding technicians near you comes in the next step.</string>
     <!-- Dates: written months, Western digits (owner default, 2026-12-12) -->
     <string-array name="months_short">
         <item>Jan</item><item>Feb</item><item>Mar</item><item>Apr</item><item>May</item><item>Jun</item>
