@@ -28,7 +28,7 @@ import kotlin.uuid.Uuid
 /** The realtime hub: who receives job updates, chat messages and live location (M5). */
 class RealtimeHubTest {
     private val world = JobWorld()
-    private val hub = RealtimeHub(world.deps)
+    private val hub = RealtimeHub(world.jobs, world.providers, world.clock)
 
     /** The world wired the way the app wires it: job and chat events go through the hub. */
     private val deps = JobDeps(

@@ -4,9 +4,11 @@ import com.khalodark.akfaaapp.backend.application.auth.Principal
 import com.khalodark.akfaaapp.backend.application.jobs.ChatEventPublisher
 import com.khalodark.akfaaapp.backend.application.jobs.ChatMessage
 import com.khalodark.akfaaapp.backend.application.jobs.Job
-import com.khalodark.akfaaapp.backend.application.jobs.JobDeps
+import com.khalodark.akfaaapp.backend.application.jobs.JobAccess
 import com.khalodark.akfaaapp.backend.application.jobs.JobEventPublisher
 import com.khalodark.akfaaapp.backend.application.jobs.JobOutcome
+import com.khalodark.akfaaapp.backend.application.jobs.JobRepository
+import com.khalodark.akfaaapp.backend.application.jobs.ProviderRepository
 import com.khalodark.akfaaapp.backend.application.jobs.JobUpdate
 import com.khalodark.akfaaapp.backend.application.jobs.isAdmin
 import com.khalodark.akfaaapp.shared.domain.geo.GeoPoint
@@ -16,6 +18,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import java.util.concurrent.ConcurrentHashMap
+import com.khalodark.akfaaapp.backend.application.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -55,9 +58,15 @@ class RealtimeConnection internal constructor(val principal: Principal) {
 /**
  * Routes job updates, chat messages and live location to the open connections of the people allowed to
  * see them. In memory, so it reaches the clients of this backend instance only; several instances
- * would need a shared bus (not needed for one instance).
+ * would need a shared bus (not needed for one instance). It takes repositories, not JobDeps, because
+ * JobDeps publishes through it.
  */
-class RealtimeHub(private val deps: JobDeps) : JobEventPublisher, ChatEventPublisher {
+class RealtimeHub(
+    private val jobs: JobRepository,
+    private val providers: ProviderRepository,
+    private val clock: Clock,
+) : JobEventPublisher, ChatEventPublisher {
+    private val access = JobAccess(providers)
     private val connections = ConcurrentHashMap<Uuid, MutableSet<RealtimeConnection>>()
 
     /** Opens a connection for [principal]; call [disconnect] when the socket closes. */
@@ -80,7 +89,7 @@ class RealtimeHub(private val deps: JobDeps) : JobEventPublisher, ChatEventPubli
     }
 
     override suspend fun publish(message: ChatMessage) {
-        val job = deps.jobs.findById(message.jobId) ?: return
+        val job = jobs.findById(message.jobId) ?: return
         participants(job).forEach { deliver(it, RealtimeEvent.MessageNew(message)) }
     }
 
@@ -89,17 +98,17 @@ class RealtimeHub(private val deps: JobDeps) : JobEventPublisher, ChatEventPubli
      * only while ON_THE_WAY. Nothing is stored or logged (location data is sensitive, SECURITY.md).
      */
     suspend fun shareLocation(principal: Principal, jobId: Uuid, location: GeoPoint): JobOutcome<Unit> {
-        val job = deps.jobs.findById(jobId) ?: return JobOutcome.NotFound
-        val actor = deps.access.actorFor(principal, job) ?: return JobOutcome.NotFound
+        val job = jobs.findById(jobId) ?: return JobOutcome.NotFound
+        val actor = access.actorFor(principal, job) ?: return JobOutcome.NotFound
         if (actor != JobActor.PROVIDER_OWNER && actor != JobActor.PROVIDER_WORKER) return JobOutcome.Forbidden
         if (job.status != JobStatus.ON_THE_WAY) return JobOutcome.Conflict(job)
-        deliver(job.customerId, RealtimeEvent.LocationUpdate(job.id, location, deps.clock.now()))
+        deliver(job.customerId, RealtimeEvent.LocationUpdate(job.id, location, clock.now()))
         return JobOutcome.Done(Unit)
     }
 
     /** The people on a job: the customer, the provider owner and the assigned worker. */
     private suspend fun participants(job: Job): Set<Uuid> =
-        setOfNotNull(job.customerId, job.assignedWorkerId, job.providerId?.let { deps.providers.ownerOf(it) })
+        setOfNotNull(job.customerId, job.assignedWorkerId, job.providerId?.let { providers.ownerOf(it) })
 
     /** Delivers to the user's connections in the app that matches their role on the job. */
     private suspend fun deliver(userId: Uuid, event: RealtimeEvent) {
@@ -112,9 +121,9 @@ class RealtimeHub(private val deps: JobDeps) : JobEventPublisher, ChatEventPubli
     private suspend fun canSee(principal: Principal, event: RealtimeEvent): Boolean {
         val job = when (event) {
             is RealtimeEvent.JobUpdated -> event.job
-            is RealtimeEvent.MessageNew -> deps.jobs.findById(event.message.jobId)
-            is RealtimeEvent.LocationUpdate -> deps.jobs.findById(event.jobId)
+            is RealtimeEvent.MessageNew -> jobs.findById(event.message.jobId)
+            is RealtimeEvent.LocationUpdate -> jobs.findById(event.jobId)
         } ?: return false
-        return deps.access.actorFor(principal, job) != null
+        return access.actorFor(principal, job) != null
     }
 }

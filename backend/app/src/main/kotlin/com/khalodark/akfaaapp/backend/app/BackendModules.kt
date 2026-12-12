@@ -1,5 +1,6 @@
 package com.khalodark.akfaaapp.backend.app
 
+import com.khalodark.akfaaapp.backend.application.realtime.RealtimeHub
 import com.khalodark.akfaaapp.backend.application.jobs.SendMessage
 import com.khalodark.akfaaapp.backend.application.jobs.ListMessages
 import com.khalodark.akfaaapp.backend.application.jobs.RequestUploadSlot
@@ -197,8 +198,10 @@ private fun jobsModule() = module {
     single<RatingRepository> { ExposedRatingRepository(get()) }
     single<ProviderRepository> { ExposedProviderRepository(get()) }
     single<AuditLog> { ExposedAuditLog(get()) }
-    // Pending M5: realtime and push replace this no-op; job changes are only stored until then.
-    single<JobEventPublisher> { JobEventPublisher { } }
+    // Realtime (ADR-013): job changes and chat messages go to connected clients through the hub.
+    single { RealtimeHub(get(), get(), get()) }
+    single<JobEventPublisher> { get<RealtimeHub>() }
+    single<ChatEventPublisher> { get<RealtimeHub>() }
     // Chat: the provider side's messages are the contact proof for "customer not home".
     single { ExposedChatRepository(get()) }
     single<ChatRepository> { get<ExposedChatRepository>() }
@@ -206,8 +209,6 @@ private fun jobsModule() = module {
     single<MediaRepository> { ExposedMediaRepository(get()) }
     // Pending: object storage is not chosen yet; this fake hands out slot URLs that accept no upload.
     single<BlobStorage> { UnconfiguredBlobStorage }
-    // Replaced by the realtime hub once WebSockets are wired.
-    single<ChatEventPublisher> { ChatEventPublisher { } }
     single { ChatDeps(get(), get(), get(), get(), get(), get()) }
     singleOf(::SendMessage)
     singleOf(::ListMessages)

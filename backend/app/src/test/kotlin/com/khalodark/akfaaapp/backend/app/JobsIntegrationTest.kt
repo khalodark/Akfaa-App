@@ -23,7 +23,12 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -51,12 +56,12 @@ class JobsIntegrationTest {
         }
     }
 
-    private fun jobsTest(block: suspend (HttpClient) -> Unit) = TestDatabase.create().use { database ->
+    private fun jobsTest(block: suspend io.ktor.server.testing.ApplicationTestBuilder.(HttpClient) -> Unit) = TestDatabase.create().use { database ->
         testApplication {
             application { module(testAppConfig(database.settings, migrateOnStart = true)) }
             startApplication()
             database.seedProvider()
-            block(client)
+            block(this, client)
         }
     }
 
@@ -96,6 +101,24 @@ class JobsIntegrationTest {
         assertEquals(listOf(HttpStatusCode.OK, HttpStatusCode.Conflict), statuses.sortedBy { it.value })
         val timeline = client.get("/api/v1/jobs/$id") { auth(customer) }.json()["timeline"]!!.jsonArray
         assertEquals(1, timeline.count { it.jsonObject.string("to") == "SCHEDULED" })
+    }
+
+    @Test
+    fun `a connected customer hears about the accepted booking over the realtime channel`() = jobsTest { client ->
+        val customer = client.signIn("0791234567", "customer")
+        val provider = client.signIn(providerPhone, "provider")
+        val id = client.send(customer, "/api/v1/jobs", createBody()).json().string("id")
+        val proposal = client.get("/api/v1/jobs/$id") { auth(provider) }.json()["proposals"]!!.jsonArray.single().jsonObject.string("id")
+
+        val sockets = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+        sockets.webSocket("/api/v1/realtime", request = { auth(customer) }) {
+            suspend fun next() = withTimeout(5.seconds) { Json.parseToJsonElement((incoming.receive() as Frame.Text).readText()).jsonObject }
+            assertEquals("ready", next().string("type"))
+            assertEquals(HttpStatusCode.OK, client.send(provider, "/api/v1/jobs/$id/proposals/$proposal/accept").status)
+            val update = next()
+            assertEquals("job.updated", update.string("type"))
+            assertEquals("SCHEDULED", update["job"]!!.jsonObject.string("status"))
+        }
     }
 
     private fun createBody() =

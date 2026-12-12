@@ -39,6 +39,10 @@
     {
       "name": "chat",
       "description": "Job chat and media upload slots. Chat is visible to the customer, the provider owner, the assigned worker and admins; admins read only."
+    },
+    {
+      "name": "realtime",
+      "description": "The live channel (ADR-013): one WebSocket per signed-in app session."
     }
   ],
   "paths": {
@@ -3054,6 +3058,36 @@
           }
         }
       }
+    },
+    "/api/v1/realtime": {
+      "get": {
+        "tags": [
+          "realtime"
+        ],
+        "operationId": "openRealtime",
+        "summary": "WebSocket upgrade. The server sends `ready`, then `job.updated` (the people on the job and admins), `message.new` (the people on the job) and `location.update` (the job's customer, while the provider is on the way). The provider sends `location.share` frames ({type, jobId, location}); positions are forwarded only, never stored. Refused commands get an `error` frame with a problem code. Frames are JSON (RealtimeEventDto, RealtimeCommandDto), at most 16 KB from the client; pings every 30 seconds.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/App"
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Switching protocols: the WebSocket is open."
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4588,6 +4622,100 @@
           "expiresAt"
         ],
         "description": "A signed upload slot, valid 15 minutes. Object storage is not chosen yet: until then the URL does not accept uploads."
+      },
+      "RealtimeEventDto": {
+        "type": "object",
+        "description": "A server → client WebSocket frame.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "job.updated",
+              "message.new",
+              "location.update",
+              "error"
+            ]
+          },
+          "job": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JobResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MessageDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jobId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "location": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocationDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A problem code, for error frames."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "RealtimeCommandDto": {
+        "type": "object",
+        "description": "A client → server WebSocket frame.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "location.share"
+            ]
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationDto"
+          }
+        },
+        "required": [
+          "type",
+          "jobId",
+          "location"
+        ]
       }
     },
     "responses": {
