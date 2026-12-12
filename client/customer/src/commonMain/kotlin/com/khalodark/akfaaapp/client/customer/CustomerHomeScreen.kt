@@ -12,18 +12,17 @@ import com.khalodark.akfaaapp.client.core.localization.resources.app_name_custom
 import com.khalodark.akfaaapp.client.core.localization.resources.language_title
 import com.khalodark.akfaaapp.client.core.localization.resources.placeholder_title
 import com.khalodark.akfaaapp.client.core.localization.resources.sign_out
+import com.khalodark.akfaaapp.client.customer.home.HomeScreen
 import com.khalodark.akfaaapp.client.customer.requests.MyRequestsScreen
 import com.khalodark.akfaaapp.client.customer.resources.Res
-import com.khalodark.akfaaapp.client.customer.resources.home_coming_body
-import com.khalodark.akfaaapp.client.customer.resources.home_coming_title
 import com.khalodark.akfaaapp.client.customer.resources.nearby_coming_body
 import com.khalodark.akfaaapp.client.customer.resources.tab_nearby
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The signed-in customer app: the bottom-bar shell with My requests and Profile built; Home (services,
- * AI intake) and Nearby (discovery) wait for their backend endpoints.
+ * The signed-in customer app: the bottom-bar shell with Home, My requests and Profile built; Nearby
+ * (discovery) and the AI intake card wait for their backend endpoints.
  */
 @Composable
 fun CustomerHomeScreen(onSignOut: () -> Unit, shell: CustomerShellViewModel = koinViewModel()) {
@@ -32,13 +31,8 @@ fun CustomerHomeScreen(onSignOut: () -> Unit, shell: CustomerShellViewModel = ko
         selected = selected,
         onSelect = shell::select,
         tabs = CustomerTabs(
-            home = {
-                PlaceholderScreen(
-                    title = stringResource(SharedRes.string.app_name_customer),
-                    headline = stringResource(Res.string.home_coming_title),
-                    body = stringResource(Res.string.home_coming_body),
-                )
-            },
+            // Choosing a service goes to Nearby (discovery comes next); a job opens My requests until job detail exists.
+            home = { HomeScreen(onService = { shell.select(CustomerTab.Nearby) }, onOpenJob = { shell.select(CustomerTab.Requests) }) },
             nearby = {
                 PlaceholderScreen(
                     title = stringResource(Res.string.tab_nearby),

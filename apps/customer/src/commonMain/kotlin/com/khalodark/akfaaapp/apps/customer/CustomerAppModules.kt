@@ -8,6 +8,8 @@ import com.khalodark.akfaaapp.client.core.platform.platformModule
 import com.khalodark.akfaaapp.client.customer.customerModule
 import com.khalodark.akfaaapp.client.data.auth.authDataModule
 import com.khalodark.akfaaapp.client.data.jobs.jobsDataModule
+import com.khalodark.akfaaapp.client.data.catalog.catalogDataModule
+import com.khalodark.akfaaapp.client.data.account.accountDataModule
 import com.khalodark.akfaaapp.client.feature.auth.authFeatureModule
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
@@ -23,6 +25,8 @@ val customerAppModules: List<Module> = listOf(
     networkModule(ApiConfig(baseUrl = developmentApiBaseUrl(), app = "customer")),
     authDataModule,
     jobsDataModule,
+    catalogDataModule,
+    accountDataModule,
     authFeatureModule,
     localizationModule,
     customerModule,

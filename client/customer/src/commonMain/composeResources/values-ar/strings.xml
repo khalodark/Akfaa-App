@@ -37,8 +37,6 @@
     <string name="status_quote_rejected">رُفض عرض السعر</string>
     <string name="status_disputed">قيد النزاع</string>
 
-    <string name="home_coming_title">الخدمات قادمة قريبًا</string>
-    <string name="home_coming_body">وصف المشكلة واختيار الخدمة في الخطوة القادمة.</string>
     <string name="nearby_coming_body">البحث عن فنيين بالقرب منك في الخطوة القادمة.</string>
     <!-- أسماء الأشهر الشامية كما تُستخدم في الأردن -->
     <string-array name="months_short">

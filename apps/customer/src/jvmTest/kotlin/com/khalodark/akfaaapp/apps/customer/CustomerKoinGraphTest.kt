@@ -5,6 +5,8 @@ import com.khalodark.akfaaapp.client.core.network.ApiConfig
 import com.khalodark.akfaaapp.client.core.platform.AppDirectories
 import com.khalodark.akfaaapp.client.data.auth.AuthRepository
 import com.khalodark.akfaaapp.client.data.jobs.JobsRepository
+import com.khalodark.akfaaapp.client.data.catalog.CatalogRepository
+import com.khalodark.akfaaapp.client.data.account.AccountRepository
 import io.ktor.client.engine.HttpClientEngine
 import java.nio.file.Files
 import kotlin.test.Test
@@ -33,12 +35,14 @@ class CustomerKoinGraphTest {
     }
 
     @Test
-    fun `the customer app graph starts and resolves the language controller, sign-in and jobs`() {
+    fun `the customer app graph starts and resolves the language controller, sign-in, jobs, catalog and account`() {
         val app = koinApplication { modules(customerAppModules + temporaryDirectories) }
 
         assertNotNull(app.koin.getOrNull<LanguageController>())
         assertNotNull(app.koin.getOrNull<AuthRepository>())
         assertNotNull(app.koin.getOrNull<JobsRepository>())
+        assertNotNull(app.koin.getOrNull<CatalogRepository>())
+        assertNotNull(app.koin.getOrNull<AccountRepository>())
         app.close()
     }
 }
