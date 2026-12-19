@@ -72,6 +72,9 @@ object AkfaaIcons {
     /** A chat bubble: Track & chat. */
     val Chat: ImageVector by lazy { outline("chat", "M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", autoMirror = true) }
 
+    /** A paper plane: send a chat message. Mirrored in Arabic and Hebrew so it points forward. */
+    val Send: ImageVector by lazy { outline("send", "M4 12L20 4l-6 16-3-7zM11 13l9-9", autoMirror = true) }
+
     private fun outline(name: String, pathData: String, autoMirror: Boolean = false): ImageVector =
         ImageVector.Builder(
             name = name,

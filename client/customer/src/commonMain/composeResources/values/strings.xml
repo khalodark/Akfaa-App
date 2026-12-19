@@ -146,4 +146,15 @@
     <string name="job_counter">Propose another time</string>
     <string name="job_counter_send">Send this time</string>
     <string name="job_counter_keep">Keep their time</string>
+    <!-- Chat in the job (design page 9) -->
+    <string name="chat_hint">Message the technician</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_empty">No messages yet. Ask the technician anything about the visit.</string>
+    <string name="chat_failed">Messages could not be loaded.</string>
+    <string name="chat_sending">Sending…</string>
+    <string name="chat_not_sent">Not sent. Tap to try again.</string>
+    <string name="chat_refused">This message was not accepted.</string>
+    <string name="chat_too_long">Messages can be up to %1$d characters.</string>
+    <string name="chat_photo">Photo</string>
+    <string name="chat_voice">Voice note</string>
 </resources>

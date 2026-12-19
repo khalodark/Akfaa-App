@@ -149,4 +149,15 @@
     <string name="job_counter">اقترح موعدًا آخر</string>
     <string name="job_counter_send">أرسل هذا الموعد</string>
     <string name="job_counter_keep">إبقاء موعدهم</string>
+    <!-- الدردشة في الطلب (صفحة التصميم 9) -->
+    <string name="chat_hint">اكتب رسالة للفني</string>
+    <string name="chat_send">إرسال</string>
+    <string name="chat_empty">لا توجد رسائل بعد. اسأل الفني عن أي شيء يخص الزيارة.</string>
+    <string name="chat_failed">تعذّر تحميل الرسائل.</string>
+    <string name="chat_sending">جارٍ الإرسال…</string>
+    <string name="chat_not_sent">لم تُرسل. اضغط للمحاولة مجددًا.</string>
+    <string name="chat_refused">لم تُقبل هذه الرسالة.</string>
+    <string name="chat_too_long">الحد الأقصى للرسالة %1$d حرف.</string>
+    <string name="chat_photo">صورة</string>
+    <string name="chat_voice">رسالة صوتية</string>
 </resources>
