@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +17,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +41,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khalodark.akfaaapp.client.core.designsystem.AkfaaIcons
 import com.khalodark.akfaaapp.client.core.designsystem.AkfaaSpacing
 import com.khalodark.akfaaapp.client.core.designsystem.StatusChip
+import com.khalodark.akfaaapp.client.customer.chat.ChatComposer
+import com.khalodark.akfaaapp.client.customer.chat.ChatMessages
+import com.khalodark.akfaaapp.client.customer.chat.ChatViewModel
 import com.khalodark.akfaaapp.client.customer.requests.dinars
 import com.khalodark.akfaaapp.client.customer.requests.label
 import com.khalodark.akfaaapp.client.customer.requests.tone
@@ -75,45 +81,87 @@ object JobDetailTags {
     const val LOADING = "job_detail_loading"
 }
 
-/** One job bound to its ViewModel. [serviceName] titles it once the catalog is known. */
+/** One job and its chat, bound to their ViewModels. [serviceName] titles it once the catalog is known. */
 @Composable
-fun JobDetailScreen(jobId: String, serviceName: (String) -> String?, onBack: () -> Unit, viewModel: JobDetailViewModel = koinViewModel()) {
+fun JobDetailScreen(
+    jobId: String,
+    serviceName: (String) -> String?,
+    onBack: () -> Unit,
+    viewModel: JobDetailViewModel = koinViewModel(),
+    chatViewModel: ChatViewModel = koinViewModel(),
+) {
     DisposableEffect(jobId) {
         viewModel.show(jobId)
-        onDispose { viewModel.leave() }
+        chatViewModel.show(jobId)
+        onDispose {
+            viewModel.leave()
+            chatViewModel.leave()
+        }
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val chat by chatViewModel.uiState.collectAsStateWithLifecycle()
     val categoryId = (state as? JobDetailState.Loaded)?.job?.categoryId
-    JobDetailContent(state, categoryId?.let(serviceName), viewModel::onEvent, onBack)
+    val scroll = rememberScrollState()
+    // A message added to a chat already shown (sent or received) scrolls down to it; opening the job does not.
+    val lastId = chat.lines.lastOrNull()?.message?.id
+    var previousLast by remember(jobId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(lastId) {
+        if (previousLast != null && lastId != previousLast && !chat.loading) scroll.animateScrollTo(scroll.maxValue)
+        previousLast = lastId
+    }
+    JobDetailContent(
+        state,
+        categoryId?.let(serviceName),
+        viewModel::onEvent,
+        onBack,
+        scroll = scroll,
+        chat = { ChatMessages(chat, chatViewModel::onEvent) },
+        composer = { ChatComposer(chat, chatViewModel::onEvent) },
+    )
 }
 
 /**
- * A job for the customer (design page 9 without the map and chat, which come with the chat milestone):
- * title and code, the five-stage progress, visit time and address, and the actions the job allows.
+ * A job for the customer (design page 9 without the map): title and code, the five-stage progress,
+ * visit time and address, the actions the job allows, then [chat]; [composer] stays pinned at the bottom.
  */
 @Composable
-fun JobDetailContent(state: JobDetailState, serviceName: String?, onEvent: (JobDetailEvent) -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AkfaaSpacing.md), verticalArrangement = Arrangement.spacedBy(AkfaaSpacing.md)) {
-        val job = (state as? JobDetailState.Loaded)?.job
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AkfaaIcons.ArrowBack, contentDescription = stringResource(Res.string.profile_back)) }
-            if (job != null) {
-                Column {
-                    serviceName?.let { Text(stringResource(Res.string.home_job_title, it), style = MaterialTheme.typography.titleLarge) }
-                    Text(stringResource(Res.string.requests_code, job.code), color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun JobDetailContent(
+    state: JobDetailState,
+    serviceName: String?,
+    onEvent: (JobDetailEvent) -> Unit,
+    onBack: () -> Unit,
+    scroll: ScrollState = rememberScrollState(),
+    chat: @Composable () -> Unit = {},
+    composer: @Composable () -> Unit = {},
+) {
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(AkfaaSpacing.md), verticalArrangement = Arrangement.spacedBy(AkfaaSpacing.md)) {
+            val job = (state as? JobDetailState.Loaded)?.job
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(AkfaaIcons.ArrowBack, contentDescription = stringResource(Res.string.profile_back)) }
+                if (job != null) {
+                    Column {
+                        serviceName?.let { Text(stringResource(Res.string.home_job_title, it), style = MaterialTheme.typography.titleLarge) }
+                        Text(stringResource(Res.string.requests_code, job.code), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            when (state) {
+                JobDetailState.Loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.testTag(JobDetailTags.LOADING))
+                }
+                is JobDetailState.Failed -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(state.error.message()), textAlign = TextAlign.Center)
+                    Button(onClick = { onEvent(JobDetailEvent.Reload) }) { Text(stringResource(Res.string.requests_retry)) }
+                }
+                is JobDetailState.Loaded -> {
+                    LoadedJob(state, onEvent)
+                    HorizontalDivider()
+                    chat()
                 }
             }
         }
-        when (state) {
-            JobDetailState.Loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.testTag(JobDetailTags.LOADING))
-            }
-            is JobDetailState.Failed -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(state.error.message()), textAlign = TextAlign.Center)
-                Button(onClick = { onEvent(JobDetailEvent.Reload) }) { Text(stringResource(Res.string.requests_retry)) }
-            }
-            is JobDetailState.Loaded -> LoadedJob(state, onEvent)
-        }
+        if (state is JobDetailState.Loaded) composer()
     }
 }
 

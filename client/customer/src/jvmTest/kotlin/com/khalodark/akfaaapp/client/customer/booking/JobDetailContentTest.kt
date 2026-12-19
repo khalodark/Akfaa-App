@@ -149,4 +149,21 @@ class JobDetailContentTest {
             events,
         )
     }
+
+    @Test
+    fun `the chat sits under a loaded job with its composer and not while loading`() = runComposeUiTest {
+        var state by mutableStateOf<JobDetailState>(JobDetailState.Loading)
+        setContent {
+            LocalizedAppEnvironment(AppLanguage.English) {
+                JobDetailContent(state, "Washer", {}, {}, chat = { androidx.compose.material3.Text("chat here") }, composer = { androidx.compose.material3.Text("composer here") })
+            }
+        }
+        onNodeWithText("chat here").assertDoesNotExist()
+        onNodeWithText("composer here").assertDoesNotExist()
+
+        state = JobDetailState.Loaded(jobDetail())
+
+        onNodeWithText("chat here").assertExists()
+        onNodeWithText("composer here").assertExists()
+    }
 }
