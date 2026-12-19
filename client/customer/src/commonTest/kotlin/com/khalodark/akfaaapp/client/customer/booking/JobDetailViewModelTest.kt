@@ -1,6 +1,8 @@
 package com.khalodark.akfaaapp.client.customer.booking
 
+import com.khalodark.akfaaapp.client.customer.chat.FakeRealtimeChannel
 import com.khalodark.akfaaapp.client.data.booking.BookingError
+import com.khalodark.akfaaapp.client.data.chat.RealtimeEvent
 import com.khalodark.akfaaapp.client.data.booking.BookingResult
 import com.khalodark.akfaaapp.client.data.booking.Party
 import com.khalodark.akfaaapp.client.data.booking.Proposal
@@ -25,6 +27,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class JobDetailViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private val realtime = FakeRealtimeChannel()
     private val theirs = Proposal("pr-2", Party.PROVIDER, Instant.parse("2026-12-15T10:00:00Z"), pending = true)
     private val quote = Quote("q-1", Money(7_000), "Drain pump", pending = true)
 
@@ -42,7 +45,7 @@ class JobDetailViewModelTest {
     @Test
     fun `the job is read once for the job shown and can be retried`() = runTest {
         val repository = FakeBookingRepository(details = listOf(BookingResult.Failed(BookingError.NoConnection), BookingResult.Done(jobDetail())))
-        val vm = JobDetailViewModel(repository, clock)
+        val vm = JobDetailViewModel(repository, realtime, clock)
 
         vm.show("j-1")
         vm.show("j-1")
@@ -56,9 +59,38 @@ class JobDetailViewModelTest {
     }
 
     @Test
+    fun `the job shown is read again when it changes live or the channel reconnects`() = runTest {
+        val repository = FakeBookingRepository(details = List(3) { BookingResult.Done(jobDetail()) })
+        val vm = JobDetailViewModel(repository, realtime, clock)
+        vm.show("j-1")
+        advanceUntilIdle()
+
+        realtime.emit(RealtimeEvent.JobChanged("j-2"))
+        realtime.emit(RealtimeEvent.JobChanged("j-1"))
+        advanceUntilIdle()
+        realtime.emit(RealtimeEvent.Connected)
+        advanceUntilIdle()
+
+        assertEquals(List(3) { "detail j-1" }, repository.calls)
+    }
+
+    @Test
+    fun `a job left stops listening to the channel`() = runTest {
+        val vm = JobDetailViewModel(FakeBookingRepository(details = listOf(BookingResult.Done(jobDetail()))), realtime, clock)
+        vm.show("j-1")
+        advanceUntilIdle()
+        assertEquals(1, realtime.listeners)
+
+        vm.leave()
+        advanceUntilIdle()
+
+        assertEquals(0, realtime.listeners)
+    }
+
+    @Test
     fun `a job left and shown again is read again`() = runTest {
         val repository = FakeBookingRepository(details = List(2) { BookingResult.Done(jobDetail()) })
-        val vm = JobDetailViewModel(repository, clock)
+        val vm = JobDetailViewModel(repository, realtime, clock)
         vm.show("j-1")
         advanceUntilIdle()
 
@@ -74,7 +106,7 @@ class JobDetailViewModelTest {
         val negotiating = jobDetail(JobStatus.NEGOTIATING, proposals = listOf(theirs))
         val scheduled = jobDetail(JobStatus.SCHEDULED)
         val repository = FakeBookingRepository(details = listOf(BookingResult.Done(negotiating), BookingResult.Done(scheduled)), actions = listOf(BookingResult.Done(Unit)))
-        val vm = JobDetailViewModel(repository, clock)
+        val vm = JobDetailViewModel(repository, realtime, clock)
         vm.show("j-1")
         advanceUntilIdle()
 
@@ -89,7 +121,7 @@ class JobDetailViewModelTest {
     fun `a refused action keeps the job on screen with the reason`() = runTest {
         val scheduled = jobDetail(JobStatus.SCHEDULED)
         val repository = FakeBookingRepository(details = listOf(BookingResult.Done(scheduled)), actions = listOf(BookingResult.Failed(BookingError.CancelWindowClosed)))
-        val vm = JobDetailViewModel(repository, clock)
+        val vm = JobDetailViewModel(repository, realtime, clock)
         vm.show("j-1")
         advanceUntilIdle()
 
@@ -103,7 +135,7 @@ class JobDetailViewModelTest {
     fun `quotes and payment confirmation go to their calls`() = runTest {
         val detail = BookingResult.Done(jobDetail(JobStatus.QUOTE_SENT, quotes = listOf(quote)))
         val repository = FakeBookingRepository(details = List(4) { detail }, actions = List(3) { BookingResult.Done(Unit) })
-        val vm = JobDetailViewModel(repository, clock)
+        val vm = JobDetailViewModel(repository, realtime, clock)
         vm.show("j-1")
         advanceUntilIdle()
 
@@ -149,7 +181,7 @@ class JobDetailViewModelTest {
     fun `the customer can answer the technician's time with another one`() = runTest {
         val negotiating = BookingResult.Done(jobDetail(JobStatus.NEGOTIATING, proposals = listOf(theirs)))
         val repository = FakeBookingRepository(details = List(2) { negotiating }, actions = listOf(BookingResult.Done(Unit)))
-        val vm = JobDetailViewModel(repository, clock)
+        val vm = JobDetailViewModel(repository, realtime, clock)
         vm.show("j-1")
         advanceUntilIdle()
 
@@ -170,7 +202,7 @@ class JobDetailViewModelTest {
     fun `a counter can be dropped and a refused one keeps the form open with the reason`() = runTest {
         val negotiating = BookingResult.Done(jobDetail(JobStatus.NEGOTIATING, proposals = listOf(theirs)))
         val repository = FakeBookingRepository(details = listOf(negotiating), actions = listOf(BookingResult.Failed(BookingError.TooSoon)))
-        val vm = JobDetailViewModel(repository, clock)
+        val vm = JobDetailViewModel(repository, realtime, clock)
         vm.show("j-1")
         advanceUntilIdle()
 

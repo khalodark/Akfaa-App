@@ -9,7 +9,10 @@ import com.khalodark.akfaaapp.client.data.booking.JobDetail
 import com.khalodark.akfaaapp.client.data.booking.Party
 import com.khalodark.akfaaapp.client.data.booking.Proposal
 import com.khalodark.akfaaapp.client.data.booking.Quote
+import com.khalodark.akfaaapp.client.data.chat.RealtimeChannel
+import com.khalodark.akfaaapp.client.data.chat.RealtimeEvent
 import com.khalodark.akfaaapp.shared.domain.job.JobStatus
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,11 +85,15 @@ fun progressStep(status: JobStatus): Int? = when (status) {
 
 private val CANCELLABLE = setOf(JobStatus.REQUESTED, JobStatus.NEGOTIATING, JobStatus.SCHEDULED, JobStatus.WORKER_ASSIGNED)
 
-/** Reads one job and sends the customer's actions on it, reading the job again after each. */
-class JobDetailViewModel(private val booking: BookingRepository, clock: Clock) : ViewModel() {
+/**
+ * Reads one job and sends the customer's actions on it, reading the job again after each, and again
+ * whenever the live channel says it changed (or reconnects, as a change may have been missed).
+ */
+class JobDetailViewModel(private val booking: BookingRepository, private val realtime: RealtimeChannel, clock: Clock) : ViewModel() {
     private val calendar = VisitCalendar(clock)
     private val state = MutableStateFlow<JobDetailState>(JobDetailState.Loading)
     private var jobId: String? = null
+    private var listening: Job? = null
 
     val uiState: StateFlow<JobDetailState> = state.asStateFlow()
 
@@ -96,11 +103,19 @@ class JobDetailViewModel(private val booking: BookingRepository, clock: Clock) :
         jobId = id
         state.value = JobDetailState.Loading
         load(id)
+        listening?.cancel()
+        listening = viewModelScope.launch {
+            realtime.events().collect { event ->
+                if (event == RealtimeEvent.Connected || event == RealtimeEvent.JobChanged(id)) load(id)
+            }
+        }
     }
 
-    /** The screen closed: the next [show] reads the job again, so a revisit is never stale. */
+    /** The screen closed: stop listening; the next [show] reads the job again, so a revisit is never stale. */
     fun leave() {
         jobId = null
+        listening?.cancel()
+        listening = null
     }
 
     /** Handles one user action. */
