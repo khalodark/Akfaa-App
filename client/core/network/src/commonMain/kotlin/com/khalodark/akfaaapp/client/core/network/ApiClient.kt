@@ -15,6 +15,7 @@ import io.ktor.client.plugins.auth.providers.RefreshTokensParams
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -42,6 +43,8 @@ class ApiClient(config: ApiConfig, private val sessions: SessionStore, engine: H
     val http: HttpClient = HttpClient(engine) {
         expectSuccess = true
         install(ContentNegotiation) { json(ApiJson) }
+        // The live channel (ADR-013); its upgrade request carries the bearer token like any other call.
+        install(WebSockets)
         defaultRequest {
             url(config.baseUrl)
             header(APP_HEADER, config.app)
@@ -61,6 +64,9 @@ class ApiClient(config: ApiConfig, private val sessions: SessionStore, engine: H
             }
         }
     }
+
+    /** `WS /api/v1/realtime` on the same backend: `ws://` for an `http://` base URL, `wss://` for `https://`. */
+    val realtimeUrl: String = config.baseUrl.replaceFirst("http", "ws").trimEnd('/') + REALTIME_PATH
 
     /** Drops the token the client cached, so the next request reads [sessions] again (after sign-in or sign-out). */
     fun forgetCachedTokens() {
@@ -93,6 +99,7 @@ class ApiClient(config: ApiConfig, private val sessions: SessionStore, engine: H
         const val APP_HEADER = "X-App"
         private const val REFRESH_PATH = "api/v1/auth/token/refresh"
         private val SIGN_IN_PATHS = listOf("/auth/otp/request", "/auth/otp/verify", "/auth/token/refresh")
+        private const val REALTIME_PATH = "/api/v1/realtime"
         private val CLIENT_ERRORS = 400..499
 
         /** JSON settings shared by requests and responses: tolerant of fields added later (API.md §1). */

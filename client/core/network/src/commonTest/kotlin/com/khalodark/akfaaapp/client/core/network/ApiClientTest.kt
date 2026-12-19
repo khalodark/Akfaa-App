@@ -140,4 +140,14 @@ class ApiClientTest {
 
         assertNull(seen.single().headers[HttpHeaders.Authorization])
     }
+
+    @Test
+    fun `the realtime channel is on the same backend over ws or wss`() {
+        val store = SessionStore(InMemorySecureStore())
+        assertEquals("ws://backend.test/api/v1/realtime", ApiClient(config, store, MockEngine { respond("") }).realtimeUrl)
+        assertEquals(
+            "wss://api.akfaa.test/api/v1/realtime",
+            ApiClient(ApiConfig("https://api.akfaa.test/", "customer"), store, MockEngine { respond("") }).realtimeUrl,
+        )
+    }
 }
